@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DogTour protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product, friendly and trustworthy, a shipped app
+   IDEA the walker's leash and the walk route: an orange line through a green park
+   PICTURE the working app itself in a phone, route maps drawn per walk
+   COLOUR leash orange page field, white app, park green for availability, ink plum
+   TYPE Fredoka for brand and titles + Plus Jakarta Sans for UI
+   LAYOUT laptop: guide panel left, phone right; phone: role switch on top, app full-bleed */
+:root{color-scheme:light dark;--page:light-dark(#ff6b2c,#1a1220);--pink:light-dark(#1d1426,#fff1e8);--app:light-dark(#fff,#14121a);--card:light-dark(#f7f4f1,#201c28);--ink:light-dark(#1d1a24,#f3eff7);--mute:light-dark(#6b6575,#a9a2b6);--line:light-dark(#ebe5df,#302b3a);--brand:#ff6b2c;--bink:light-dark(#c2410c,#ff9a66);--bbg:light-dark(#fff0e8,#3a2218);--green:light-dark(#1f8a4c,#4cc985);--gbg:light-dark(#e2f5e9,#173323);--map:light-dark(#eef2e6,#1b231d);--street:light-dark(#fff,#2b352e);--park:light-dark(#c6e6b5,#27482f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:minmax(0,380px) auto;gap:56px;justify-content:center;align-items:center;min-height:100svh;padding:24px max(4vw,16px)}
+.side{color:var(--pink)}
+.logo{font:600 30px/1 Fredoka,sans-serif;display:flex;align-items:center;gap:10px}
+.logo svg{width:34px;height:34px}
+.side h1{font:600 40px/1.05 Fredoka,sans-serif;letter-spacing:-.02em;margin:28px 0 12px;text-wrap:balance}
+.side p{font-size:16px;margin:0 0 20px;max-width:34em}
+.seg{display:inline-flex;background:color-mix(in srgb,var(--pink) 14%,transparent);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:none;padding:10px 18px;border-radius:999px;font-weight:700;min-height:44px;color:var(--pink)}
+.seg button[aria-pressed=true]{background:var(--app);color:var(--ink);box-shadow:0 2px 8px #0002}
+.how{margin-top:26px}
+.how summary{font-weight:700;font-size:16px;cursor:pointer;min-height:32px}
+.how ol{margin:8px 0 0;padding-left:20px}
+.how li{margin-bottom:8px}
+.fine{font-size:13px!important;opacity:.85;margin-top:18px!important}
+.phone{width:390px;height:min(820px,calc(100svh - 48px));border:10px solid #111;border-radius:48px;background:var(--app);overflow:hidden;position:relative;box-shadow:0 30px 60px -20px #0006}
+#app{height:100%;display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:10px 26px 4px;font-size:14px;font-weight:700;flex:none}
+.sb svg{height:12px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:6px 18px 8px;flex:none}
+.top .logo{font-size:20px;color:var(--bink)}.top .logo svg{width:22px;height:22px}
+.scr{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.pad{padding:4px 18px 24px}
+.ttl{font:600 28px/1.1 Fredoka,sans-serif;letter-spacing:-.01em;margin:6px 0 4px}
+h3{font:600 18px/1.2 Fredoka,sans-serif;margin:22px 0 10px}
+.mute{color:var(--mute)}.sm{font-size:13px}
+p{margin:0 0 12px}
+.row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.av{--h:20;width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;background:hsl(var(--h) 85% 86%);color:hsl(var(--h) 55% 26%)}
+.av.xl{width:84px;height:84px;font-size:28px}.av.s{width:32px;height:32px;font-size:12px}
+.needbox{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px dashed var(--brand);background:var(--bbg);border-radius:16px;padding:12px 14px;margin:14px 0}
+.needbox span{display:block;font-size:13px;color:var(--mute)}
+.lk{color:var(--bink);font-weight:700;white-space:nowrap}
+.in{width:100%;border:1.5px solid var(--line);background:var(--app);border-radius:14px;padding:12px 14px;font-size:16px}
+textarea.in{min-height:80px;resize:vertical}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--app);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;min-height:40px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--app);border-color:var(--ink)}
+.wc{display:flex;gap:12px;width:100%;text-align:left;background:var(--card);border:0;border-radius:18px;padding:14px;margin-top:10px;align-items:flex-start}
+.wcb{flex:1}
+.rt{font-weight:700;white-space:nowrap}
+.fit{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:13px;font-weight:600}
+.fit i{width:10px;height:10px;border-radius:3px;background:var(--line)}.fit i.y{background:var(--green)}
+.fit span{margin-left:4px}
+.pr{text-align:right;flex:none}.pr small{display:block;font-size:12px;color:var(--mute)}.pr b{font-size:17px;white-space:nowrap}
+.ad{margin-top:10px;border-radius:18px;padding:14px;background:var(--gbg);display:grid;grid-template-columns:48px 1fr;gap:4px 12px;align-items:center}
+.ad .adl{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--green)}
+.ad b{display:block}.ad p{margin:2px 0 0;font-size:13px}
+.ad button{grid-column:1/-1;margin-top:8px}
+.btn{border:0;border-radius:14px;padding:12px 18px;font-weight:700;min-height:46px;background:var(--brand);color:#fff}
+.btn.w{width:100%}.btn.g{background:var(--card);color:var(--ink)}.btn.k{background:var(--green)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:46px repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.gh{text-align:center;font-size:12px;font-weight:700;color:var(--mute)}
+.gl{font-size:11px;color:var(--mute);display:flex;align-items:center;white-space:nowrap}
+.c{height:38px;border-radius:9px;background:var(--card);border:1.5px solid transparent;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--mute);padding:0}
+.c.on{background:var(--brand);color:#fff}
+.c.av{background:var(--gbg);color:var(--green)}
+.c.avon{background:var(--green);color:#fff}
+.c.nd{border-color:var(--brand);background:var(--app)}
+.c.both{background:var(--brand);color:#fff}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute);margin-top:10px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.ph{background:linear-gradient(var(--bbg),var(--app));padding:6px 18px 4px;text-align:center}
+.back{border:0;background:var(--app);border-radius:50%;width:44px;height:44px;display:grid;place-items:center;font-size:22px;box-shadow:0 2px 8px #0001}
+.ph .av{margin:0 auto 10px}
+.ph h2{font:600 26px/1.1 Fredoka,sans-serif;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 4px}
+.stats div{background:var(--card);border-radius:14px;padding:10px;text-align:center}
+.stats b{display:block;font-size:18px}.stats span{font-size:12px;color:var(--mute)}
+.match{display:flex;gap:10px;align-items:center;border-radius:14px;padding:12px 14px;background:var(--gbg);color:var(--green);font-weight:600;margin-top:10px}
+.match.lo{background:var(--bbg);color:var(--bink)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{background:var(--card);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.bar{display:grid;grid-template-columns:112px 1fr 32px;gap:10px;align-items:center;font-size:14px;margin-bottom:8px}
+.bar div{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar div i{display:block;height:100%;background:var(--brand);border-radius:9px}
+.bar b{text-align:right}
+.rts{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.rc{flex:0 0 78%;scroll-snap-align:start;background:var(--card);border-radius:16px;overflow:hidden}
+.rc svg,.wk svg{display:block;width:100%;height:110px}
+.rc div{padding:10px 12px}
+.rv{border-top:1px solid var(--line);padding:12px 0}
+.vf{font-size:12px;font-weight:700;color:var(--green);white-space:nowrap}
+.st{color:var(--brand);letter-spacing:1px;white-space:nowrap}
+.cta{position:sticky;bottom:0;padding:12px 18px 16px;background:linear-gradient(transparent,var(--app) 30%)}
+.tabs{display:flex;border-top:1px solid var(--line);flex:none;padding-bottom:8px;background:var(--app)}
+.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 4px;font-size:12px;font-weight:600;color:var(--mute);min-height:54px;position:relative}
+.tabs button[aria-current=true]{color:var(--bink)}
+.tabs svg{width:24px;height:24px}
+.tabs em{position:absolute;top:4px;left:calc(50% + 6px);background:var(--brand);color:#fff;font-style:normal;font-size:11px;border-radius:9px;padding:0 6px}
+.wk{background:var(--card);border-radius:18px;padding:14px;margin-top:10px}
+.wk svg{border-radius:12px;margin:10px 0}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.p-pendente{background:var(--bbg);color:var(--bink)}.p-aceito{background:var(--gbg);color:var(--green)}.p-concluido{background:var(--line);color:var(--ink)}.p-recusado{background:var(--line);color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.empty{text-align:center;padding:28px 10px;color:var(--mute);background:var(--card);border-radius:18px;margin-top:10px}
+.big{font:600 clamp(34px,10vw,44px)/1 Fredoka,sans-serif;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:9px 4px;border-bottom:1px solid var(--line);text-align:left}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ov{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:5}
+.sh{background:var(--app);width:100%;max-height:88%;overflow-y:auto;border-radius:26px 26px 0 0;padding:10px 18px 22px}
+.sh:before{content:"";display:block;width:44px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 10px}
+.opt{display:flex;flex-wrap:wrap;gap:8px}
+.dur{border:1.5px solid var(--line);background:var(--app);border-radius:14px;padding:12px;text-align:left}
+.dur[aria-pressed=true],.ropt[aria-pressed=true]{border-color:var(--brand);background:var(--bbg)}
+.dur b{display:block;font-size:17px}
+.ropt{display:flex;gap:12px;align-items:center;width:100%;border:1.5px solid var(--line);background:var(--app);border-radius:14px;padding:10px;margin-bottom:8px;text-align:left}
+.ropt svg{width:84px;height:52px;border-radius:9px;flex:none}
+.crit{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.stars button{border:0;background:none;font-size:26px;width:38px;height:44px;color:var(--line);padding:0}
+.stars button.y{color:var(--brand)}
+label.f{display:block;font-weight:600;margin:14px 0 6px}
+.toast{position:absolute;left:14px;right:14px;top:56px;background:var(--ink);color:var(--app);border-radius:14px;padding:12px 14px;font-weight:600;font-size:14px;z-index:9;opacity:0;transform:translateY(-8px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.form .in:first-child{grid-column:1/-1}.form .btn{grid-column:1/-1}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:24px;justify-items:center}.side{max-width:560px;width:100%}.side h1{font-size:32px;margin-top:16px}}
+@media(max-width:600px){.wrap{padding:16px 0 0;gap:14px}.side{padding:0 16px}.side h1{font-size:26px}.phone{width:100%;height:100svh;border:0;border-radius:0;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="side">
+    <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="7" cy="13" rx="3" ry="4"/><ellipse cx="25" cy="13" rx="3" ry="4"/><ellipse cx="12" cy="7" rx="3" ry="4"/><ellipse cx="20" cy="7" rx="3" ry="4"/></g></svg>DogTour</div>
+    <h1>Protótipo do app, fase 0</h1>
+    <p>Navegue como tutor ou como passeador. Tudo é clicável e as duas visões conversam entre si.</p>
+    <div class="seg" role="group" aria-label="Ver como">
+      <button id="r-tutor" data-r="tutor" aria-pressed="true">Sou tutor</button>
+      <button id="r-walker" data-r="walker" aria-pressed="false">Sou passeador</button>
+    </div>
+    <details class="how" open>
+      <summary>Teste o ciclo completo</summary>
+      <ol>
+        <li>Como tutor, ajuste a agenda do Paçoca e abra o perfil da Marina.</li>
+        <li>Solicite um passeio em um horário que combina.</li>
+        <li>Troque para passeador: aceite o pedido e finalize o passeio de sexta com um percurso.</li>
+        <li>Volte para tutor e avalie a Marina em Passeios.</li>
+      </ol>
+    </details>
+    <p class="fine">Pessoas, avaliações e marcas são fictícias. Taxa de exemplo paga pelo passeador: começa em 15% e cai até 10% conforme o volume de passeios dos últimos 90 dias.</p>
+  </aside>
+  <div class="phone">
+    <div id="app"></div>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+<script>
+{
+const ME='w1',BASE90=58,TIERS=[{n:'Início',min:0,fee:.15},{n:'Prata',min:40,fee:.12},{n:'Ouro',min:100,fee:.10}];
+const D=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const S=['6–9h','9–12h','12–15h','15–18h','18–21h'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K=(d,s)=>d+'-'+s;
+const av=str=>new Set(str.split(' '));
+const brl=v=>'R$ '+(Number.isInteger(v)?v:v.toFixed(2).replace('.',','));
+const slot=k=>{const [d,s]=k.split('-');return D[d]+' '+S[s]};
+const CR=['Pontualidade','Cuidado','Comunicação','Percurso'];
+const W=[
+ {id:'w1',name:'Marina Alves',bairro:'Pinheiros',km:.8,p30:35,p60:55,exp:'4 anos',done:212,hue:18,r:4.9,n:87,crit:[4.8,5,4.9,4.9],
+  bio:'Educadora física. Passeios com foco em gastar energia e em andar bem na guia. Levo até 2 cães por vez, sempre do mesmo tutor.',
+  tags:['Cães grandes','Reativos','Primeiros socorros pet'],avail:av('0-0 1-0 2-0 3-0 4-0 0-4 2-4 4-4 5-1'),
+  routes:[{n:'Praça do Pôr do Sol',km:2.4,min:35,seed:3},{n:'Volta longa do quarteirão',km:1.6,min:25,seed:8},{n:'Parque Villa-Lobos',km:4,min:60,seed:14}],
+  reviews:[{by:'Carla',pet:'Thor',c:[5,5,5,5],t:'Manda foto no meio do passeio e o Thor volta cansado de verdade. Sempre pontual.',w:'há 3 dias'},{by:'Felipe',pet:'Mel',c:[5,5,4,5],t:'A Mel puxava muito e em duas semanas já melhorou na guia.',w:'há 1 semana'},{by:'Renata',pet:'Bob',c:[4,5,5,5],t:'Atrasou 10 minutos uma vez, mas avisou antes. O resto, impecável.',w:'há 2 semanas'}]},
+ {id:'w2',name:'João Pedro Lima',bairro:'Vila Madalena',km:1.6,p30:30,p60:50,exp:'2 anos',done:64,hue:210,r:4.7,n:31,crit:[4.6,4.8,4.8,4.5],
+  bio:'Estudante de veterinária. Paciência com filhotes e relatório completo depois de cada passeio.',
+  tags:['Filhotes','Relatório detalhado'],avail:av('0-0 1-0 2-0 3-0 0-3 1-3 2-3 3-3 4-3'),
+  routes:[{n:'Beco do Batman e praça',km:2,min:30,seed:21},{n:'Praça Benedito Calixto',km:3.1,min:50,seed:27}],
+  reviews:[{by:'Tiago',pet:'Luna',c:[4,5,5,4],t:'Atencioso e manda relatório completo. Em dia de chuva às vezes encurta o percurso.',w:'há 5 dias'},{by:'Paula',pet:'Fred',c:[5,4,5,4],t:'Muito paciente com filhote.',w:'há 3 semanas'}]},
+ {id:'w3',name:'Beatriz Rocha',bairro:'Pinheiros',km:.5,p30:45,p60:70,exp:'7 anos',done:389,hue:300,r:4.95,n:142,crit:[5,5,4.9,4.9],
+  bio:'Adestradora. No passeio reforço os comandos que você treina em casa e te mando o que praticamos.',
+  tags:['Adestramento','Reativos','Cães grandes'],avail:av('0-1 1-1 2-1 3-1 4-1 5-1 6-1 2-0 4-0'),
+  routes:[{n:'Circuito de treino na praça',km:1.8,min:30,seed:33},{n:'Largo da Batata ao parque',km:3.6,min:60,seed:39}],
+  reviews:[{by:'Marcos',pet:'Kira',c:[5,5,5,5],t:'Além do passeio, reforça os comandos que a gente treina em casa. Vale cada real.',w:'há 2 dias'},{by:'Júlia',pet:'Pipoca',c:[5,5,4,5],t:'Excelente com cão reativo.',w:'há 1 semana'}]},
+ {id:'w4',name:'Diego Martins',bairro:'Butantã',km:3.2,p30:28,p60:45,exp:'1 ano',done:23,hue:150,r:4.5,n:12,crit:[4.4,4.5,4.3,4.7],
+  bio:'Horários flexíveis, inclusive cedinho e fim de semana.',
+  tags:['Fim de semana','Preço acessível'],avail:av('0-0 1-0 2-0 3-0 4-0 5-0 5-1 6-0 0-4 1-4 2-4 3-4 4-4'),
+  routes:[{n:'Cidade Universitária',km:4.5,min:60,seed:45}],
+  reviews:[{by:'Sofia',pet:'Bento',c:[4,4,4,5],t:'Preço bom e flexível com horário. A comunicação podia ser melhor.',w:'há 4 dias'},{by:'Caio',pet:'Nala',c:[5,4,4,4],t:'O cachorro volta tranquilo.',w:'há 2 semanas'}]},
+ {id:'w5',name:'Luana Ferreira',bairro:'Alto de Pinheiros',km:2,p30:38,p60:60,exp:'5 anos',done:140,hue:45,r:4.9,n:58,crit:[4.9,5,4.8,4.7],
+  bio:'Especialista em cães idosos e em recuperação. Passeio no ritmo do seu cão, em terreno plano.',
+  tags:['Cães idosos','Pós-cirúrgico'],avail:av('1-2 3-2 0-3 2-3 4-3 5-1 6-1'),
+  routes:[{n:'Praça Panamericana',km:1.2,min:30,seed:52}],
+  reviews:[{by:'Helena',pet:'Dudu',c:[5,5,5,4],t:'O Dudu tem 13 anos e ela respeita o ritmo dele. Passeio curto e no plano.',w:'há 6 dias'},{by:'Bruno',pet:'Lola',c:[5,5,4,4],t:'Carinhosa e cuidadosa.',w:'há 1 mês'}]}
+];
+const byId=id=>W.find(w=>w.id===id);
+let walks=[
+ {id:'t1',w:'w2',tutor:'Ana',pet:'Paçoca',info:'vira-lata, 4 anos, porte médio',k:'1-0',dur:30,status:'concluido',route:0,note:'Fez xixi 2x e cocô 1x. Bebeu água na praça. Puxou um pouco ao ver gatos.'},
+ {id:'t2',w:'w1',tutor:'Ana',pet:'Paçoca',info:'vira-lata, 4 anos, porte médio',k:'4-0',dur:60,status:'aceito'},
+ {id:'m1',w:'w1',tutor:'Rafael',pet:'Nina',info:'golden, 3 anos, porte grande',k:'2-4',dur:60,status:'pendente'},
+ {id:'m2',w:'w1',tutor:'Luiza',pet:'Café',info:'dachshund, 8 anos, porte pequeno',k:'5-1',dur:30,status:'pendente'},
+ ...[['Carla','Thor','0-0',60],['Carla','Thor','2-0',60],['Felipe','Mel','1-0',30],['Felipe','Mel','3-0',30],['Renata','Bob','0-4',60]].map(([t,p,k,d],i)=>({id:'p'+i,w:'w1',tutor:t,pet:p,k,dur:d,status:'concluido',route:i%3,past:true}))
+];
+const price=t=>t.dur===60?byId(t.w).p60:byId(t.w).p30;
+const demand={};let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+D.forEach((_,d)=>S.forEach((_,s)=>{const base=d>4?[2,6,2,3,3][s]:[7,3,1,3,6][s];demand[K(d,s)]=Math.max(0,Math.round(base+rnd()*3-1.5))}));
+const st={role:'tutor',tab:'buscar',prof:null,sort:'match',q:'',sheet:null,need:av('0-0 2-0 4-0 5-1')};
+const match=w=>[...st.need].filter(k=>w.avail.has(k)).length;
+const ini=n=>n.split(' ').map(x=>x[0]).slice(0,2).join('');
+const avt=(w,c='')=>`<div class="av ${c}" style="--h:${w.hue}">${ini(w.name)}</div>`;
+const IC={
+ paw:'<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="7" cy="13" rx="3" ry="4"/><ellipse cx="25" cy="13" rx="3" ry="4"/><ellipse cx="12" cy="7" rx="3" ry="4"/><ellipse cx="20" cy="7" rx="3" ry="4"/></g></svg>',
+ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+ walk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c3 0 3-6 7-6s3 6 9 6"/><circle cx="4" cy="18" r="1.5" fill="currentColor"/><circle cx="20" cy="18" r="1.5" fill="currentColor"/><path d="M14 4v6M14 4l4 1.5L14 7"/></svg>',
+ inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 13 6.5 5h11L20 13v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>',
+ wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg>'
+};
+function rmap(seed,h=110){
+  let s=seed*9973+11;const r=()=>(s=s*16807%2147483647)/2147483647;
+  const n=6,p=[];for(let i=0;i<n;i++)p.push([28+i*(244/(n-1)),18+r()*(h-36)]);
+  let d=`M${p[0]}`;for(let i=1;i<n-1;i++){d+=` Q${p[i]} ${(p[i][0]+p[i+1][0])/2},${(p[i][1]+p[i+1][1])/2}`}d+=` L${p[n-1]}`;
+  const parks=[0,1].map(()=>`<ellipse cx="${40+r()*220}" cy="${20+r()*(h-40)}" rx="${40+r()*30}" ry="${22+r()*14}" fill="var(--park)"/>`).join('');
+  const roads=[0,1,2].map(i=>`<path d="M0 ${18+i*(h/3)+r()*10} L300 ${10+i*(h/3)+r()*20}" stroke="var(--street)" stroke-width="7"/>`).join('')+[0,1,2,3].map(i=>`<path d="M${30+i*75+r()*20} 0 L${20+i*75+r()*30} ${h}" stroke="var(--street)" stroke-width="5"/>`).join('');
+  return `<svg viewBox="0 0 300 ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="${h}" fill="var(--map)"/>${roads}${parks}<path d="${d}" fill="none" stroke="#ff6b2c" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 0"/><circle cx="${p[0][0]}" cy="${p[0][1]}" r="6" fill="#fff" stroke="#ff6b2c" stroke-width="3"/><circle cx="${p[n-1][0]}" cy="${p[n-1][1]}" r="7" fill="#ff6b2c"/></svg>`;
+}
+function grid(kind,w){
+  let h='<div class="grid"><span></span>'+D.map(d=>`<span class="gh">${d}</span>`).join('');
+  S.forEach((s,si)=>{h+=`<span class="gl">${s}</span>`;D.forEach((d,di)=>{
+    const k=K(di,si),lab=`${d} ${s}`;
+    if(kind==='need'){const on=st.need.has(k),n=W.filter(x=>x.avail.has(k)).length;
+      h+=`<button class="c${on?' on':''}" data-a="need:${k}" aria-pressed="${on}" aria-label="${lab}, ${n} passeadores livres">${n||''}</button>`}
+    else if(kind==='avail'){const on=w.avail.has(k);
+      h+=`<button class="c${on?' avon':''}" data-a="av:${k}" aria-pressed="${on}" aria-label="${lab}, ${demand[k]} tutores buscando">${demand[k]||''}</button>`}
+    else{const a=w.avail.has(k),nd=st.need.has(k);
+      h+=`<span class="c${a&&nd?' both':a?' av':nd?' nd':''}" title="${lab}">${a&&nd?'✓':''}</span>`}
+  })});
+  return h+'</div>';
+}
+function card(w){
+  const m=match(w),need=[...st.need];
+  const fit=need.length?`<div class="fit">${need.map(k=>`<i class="${w.avail.has(k)?'y':''}"></i>`).join('')}<span>${m} de ${need.length} horários seus</span></div>`:'';
+  return `<button class="wc" data-a="open:${w.id}">${avt(w)}<div class="wcb"><div class="row"><b>${w.name}</b><span class="rt">★ ${w.r.toFixed(1)}</span></div><div class="mute sm">${w.bairro} · ${String(w.km).replace('.',',')} km · ${w.n} avaliações</div>${fit}</div><div class="pr"><small>30 min</small><b>${brl(w.p30)}</b></div></button>`;
+}
+const AD=`<div class="ad"><div class="adl">Patrocinado</div><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="28" rx="6" fill="var(--green)"/><path d="M17 14a7 7 0 0 1 14 0" fill="none" stroke="var(--green)" stroke-width="3"/><circle cx="24" cy="28" r="5" fill="var(--gbg)"/></svg><div><b>Petisco Bom · Pinheiros</b><p>15% off em petiscos naturais para quem agenda passeio pelo DogTour.</p></div><button class="btn k w" data-a="ad">Ver oferta</button></div>`;
+function list(){
+  const q=st.q.trim().toLowerCase();
+  let ws=W.filter(w=>!q||(w.name+' '+w.bairro).toLowerCase().includes(q));
+  const f={match:(a,b)=>match(b)-match(a)||b.r-a.r,nota:(a,b)=>b.r-a.r,preco:(a,b)=>a.p30-b.p30,perto:(a,b)=>a.km-b.km}[st.sort];
+  ws=[...ws].sort(f);
+  if(!ws.length)return `<div class="empty">Nenhum passeador encontrado para “${esc(st.q)}”.</div>`;
+  return ws.map((w,i)=>card(w)+(i===1?AD:'')).join('')+(ws.length<2?AD:'');
+}
+const SORTS=[['match','Mais compatíveis'],['nota','Melhor nota'],['preco','Menor preço'],['perto','Mais perto']];
+function vBuscar(){
+  const need=[...st.need];
+  return `<div class="pad"><h1 class="ttl">Olá, Ana</h1><p class="mute">Passeadores para o Paçoca perto de Pinheiros</p>
+  <button class="needbox" data-a="tab:agenda"><div><b>Horários do Paçoca</b><span>${need.length?need.map(slot).join(' · '):'Nenhum horário marcado ainda'}</span></div><span class="lk">Editar</span></button>
+  <input id="q" class="in" type="search" placeholder="Buscar por nome ou bairro" value="${esc(st.q)}" aria-label="Buscar passeador">
+  <div class="chips">${SORTS.map(([k,l])=>`<button class="chip" data-a="sort:${k}" aria-pressed="${st.sort===k}">${l}</button>`).join('')}</div>
+  <div id="list">${list()}</div></div>`;
+}
+function vAgendaT(){
+  const n=st.need.size,full=W.filter(w=>n&&match(w)===n);
+  const top=[...W].sort((a,b)=>match(b)-match(a)||b.r-a.r).slice(0,3);
+  return `<div class="pad"><h1 class="ttl">Agenda do Paçoca</h1><p class="mute">Toque nos horários em que ele precisa passear. O número mostra quantos passeadores estão livres naquele horário.</p>
+  ${grid('need')}
+  <div class="match${full.length?'':' lo'}">${n?(full.length?`${full.length} ${full.length>1?'passeadores cobrem':'passeador cobre'} todos os ${n} horários`:'Nenhum passeador cobre todos os horários. Veja quem cobre a maior parte.'):'Marque pelo menos um horário.'}</div>
+  <h3>Quem mais combina</h3>${top.map(card).join('')}</div>`;
+}
+const STL={pendente:'Aguardando',aceito:'Confirmado',concluido:'Concluído',recusado:'Recusado'};
+function wkT(t){
+  const w=byId(t.w);let x='';
+  if(t.status==='concluido'){const r=w.routes[t.route]||w.routes[0];
+    x=rmap(r.seed)+`<div class="sm"><b>${esc(r.n)}</b> · ${r.km.toString().replace('.',',')} km · ${t.dur} min</div>${t.note?`<p class="sm mute" style="margin-top:6px">“${esc(t.note)}”</p>`:''}`+
+    (t.rated?`<div class="row sm"><span>Sua avaliação</span><span class="st">${'★'.repeat(Math.round(t.rated))}</span></div>`:`<button class="btn w" data-a="rate:${t.id}" style="margin-top:6px">Avaliar passeio</button>`)}
+  return `<div class="wk"><div class="row"><div class="row" style="justify-content:flex-start">${avt(w,'s')}<b>${w.name}</b></div><span class="pill p-${t.status}">${STL[t.status]}</span></div><div class="mute sm" style="margin-top:6px">${slot(t.k)} · ${t.dur} min · ${brl(price(t))}</div>${x}</div>`;
+}
+function vPasseiosT(){
+  const mine=walks.filter(t=>t.tutor==='Ana');
+  const g=[['pendente','Aguardando resposta'],['aceito','Confirmados'],['concluido','Concluídos'],['recusado','Recusados']];
+  return `<div class="pad"><h1 class="ttl">Passeios</h1><p class="mute">Só passeios concluídos podem ser avaliados. É isso que deixa as notas confiáveis.</p>${g.map(([s,l])=>{const a=mine.filter(t=>t.status===s);return a.length?`<h3>${l}</h3>${a.map(wkT).join('')}`:''}).join('')}</div>`;
+}
+function vProfile(){
+  const w=byId(st.prof),m=match(w),n=st.need.size;
+  return `<div class="ph"><div class="row"><button class="back" data-a="back" aria-label="Voltar">‹</button><span class="vf">Identidade verificada</span></div>${avt(w,'xl')}<h2>${w.name}</h2><div class="mute">${w.bairro} · ${String(w.km).replace('.',',')} km de você</div></div>
+  <div class="pad"><div class="stats"><div><b>★ ${w.r.toFixed(1)}</b><span>${w.n} avaliações</span></div><div><b>${w.done}</b><span>passeios</span></div><div><b>${w.exp}</b><span>experiência</span></div></div>
+  ${n?`<div class="match${m===n?'':' lo'}">Livre em ${m} de ${n} horários do Paçoca</div>`:''}
+  <h3>Sobre</h3><p>${w.bio}</p><div class="tags">${w.tags.map(t=>`<span>${t}</span>`).join('')}</div>
+  <h3>Preços</h3><div class="two"><div class="dur"><span class="sm mute">30 min</span><b>${brl(w.p30)}</b></div><div class="dur"><span class="sm mute">60 min</span><b>${brl(w.p60)}</b></div></div>
+  <h3>Nota por critério</h3>${CR.map((c,i)=>`<div class="bar"><span>${c}</span><div><i style="width:${w.crit[i]/5*100}%"></i></div><b>${w.crit[i].toFixed(1)}</b></div>`).join('')}
+  <h3>Percursos</h3><div class="rts">${w.routes.map(r=>`<div class="rc">${rmap(r.seed)}<div><b>${esc(r.n)}</b><div class="sm mute">${r.km.toString().replace('.',',')} km · ${r.min} min</div></div></div>`).join('')}</div>
+  <h3>Agenda da semana</h3>${grid('view',w)}<div class="leg"><span><i style="background:var(--gbg)"></i>Livre</span><span><i style="border:1.5px solid var(--brand)"></i>Paçoca precisa</span><span><i style="background:var(--brand)"></i>Combina</span></div>
+  <h3>Avaliações verificadas</h3>${w.reviews.map(r=>`<div class="rv"><div class="row"><b>${esc(r.by)} · tutor(a) de ${esc(r.pet)}</b><span class="st">${'★'.repeat(Math.round(r.c.reduce((a,b)=>a+b)/4))}</span></div><div class="sm mute">${r.w} · <span class="vf">passeio verificado</span></div>${r.t?`<p style="margin:6px 0 0">${esc(r.t)}</p>`:''}</div>`).join('')}
+  </div><div class="cta"><button class="btn w" data-a="req">Solicitar passeio · a partir de ${brl(w.p30)}</button></div>`;
+}
+const cnt90=()=>BASE90+walks.filter(t=>t.w===ME&&t.status==='concluido'&&!t.past).length;
+const tier=()=>[...TIERS].reverse().find(t=>cnt90()>=t.min);
+const rate=()=>tier().fee,pct=f=>Math.round(f*100)+'%';
+const net=v=>Math.round(v*(1-rate())*100)/100;
+function lvl(){const c=cnt90(),t=tier(),i=TIERS.indexOf(t),nx=TIERS[i+1],w=nx?Math.min(100,(c-t.min)/(nx.min-t.min)*100):100;
+  return `<div class="wk"><div class="row"><b>Nível ${t.n} · taxa ${pct(t.fee)}</b><span class="pill p-aceito">${c} passeios em 90 dias</span></div>
+  <div class="bar" style="grid-template-columns:1fr;margin:12px 0 8px"><div><i style="width:${w}%"></i></div></div>
+  <div class="sm mute">${nx?`Faltam ${nx.min-c} passeios para o nível ${nx.n}, com taxa de ${pct(nx.fee)}.`:'Você está na menor taxa da plataforma.'} A contagem considera os últimos 90 dias e exige nota 4,5 ou mais: quem para de usar o app desce de nível.</div>
+  <div class="leg">${TIERS.map(x=>`<span><b>${x.n}</b> ${x.min}+ passeios · ${pct(x.fee)}</span>`).join('')}</div></div>`}
+function vPedidos(){
+  const me=walks.filter(t=>t.w===ME),pen=me.filter(t=>t.status==='pendente'),ok=me.filter(t=>t.status==='aceito');
+  const c=(t,btn)=>`<div class="wk"><div class="row"><b>${esc(t.pet)} <span class="mute sm">· ${esc(t.tutor)}</span></b><span class="pill p-${t.status}">${t.status==='pendente'?'Novo':'Confirmado'}</span></div><div class="sm mute">${esc(t.info||'')}</div><div class="row sm" style="margin-top:8px"><span>${slot(t.k)} · ${t.dur} min</span><span>Você recebe <b>${brl(net(price(t)))}</b></span></div>${btn}</div>`;
+  return `<div class="pad"><h1 class="ttl">Olá, Marina</h1><p class="mute">${pen.length?`${pen.length} ${pen.length>1?'pedidos novos':'pedido novo'} esperando sua resposta`:'Nenhum pedido novo agora'}</p>
+  <h3>Novos pedidos</h3>${pen.length?pen.map(t=>c(t,`<div class="two"><button class="btn g" data-a="dec:${t.id}">Recusar</button><button class="btn k" data-a="acc:${t.id}">Aceitar</button></div>`)).join(''):'<div class="empty">Quando um tutor pedir um passeio, ele aparece aqui.</div>'}
+  <h3>Confirmados</h3>${ok.length?ok.map(t=>c(t,`<button class="btn w" data-a="fin:${t.id}" style="margin-top:12px">Finalizar passeio</button>`)).join(''):'<div class="empty">Nenhum passeio confirmado.</div>'}</div>`;
+}
+function vAgendaW(){
+  const w=byId(ME),free=[...w.avail],hot=free.filter(k=>demand[k]>=5).length;
+  const miss=Object.keys(demand).filter(k=>!w.avail.has(k)).sort((a,b)=>demand[b]-demand[a]).slice(0,2);
+  return `<div class="pad"><h1 class="ttl">Sua disponibilidade</h1><p class="mute">Toque para abrir ou fechar horários. O número mostra quantos tutores da região buscam aquele horário.</p>
+  ${grid('avail',w)}<div class="leg"><span><i style="background:var(--green)"></i>Você está livre</span><span><i style="background:var(--card)"></i>Fechado</span></div>
+  <div class="match">${free.length} horários abertos por semana, ${hot} com demanda alta</div>
+  ${miss.length?`<div class="match lo">Oportunidade: ${miss.map(k=>`${slot(k)} (${demand[k]} tutores)`).join(' e ')}</div>`:''}</div>`;
+}
+function vPercursos(){
+  const w=byId(ME);
+  return `<div class="pad"><h1 class="ttl">Seus percursos</h1><p class="mute">Os tutores veem seus percursos no seu perfil antes de contratar.</p>
+  ${w.routes.map(r=>`<div class="wk">${rmap(r.seed)}<b>${esc(r.n)}</b><div class="sm mute">${r.km.toString().replace('.',',')} km · ${r.min} min</div></div>`).join('')}
+  <h3>Novo percurso</h3><form class="form" id="rf"><input class="in" id="rn" required placeholder="Nome, ex.: Volta da praça"><input class="in" id="rk" required type="number" step="0.1" min="0.3" placeholder="km" aria-label="Distância em km"><input class="in" id="rm" required type="number" min="10" placeholder="min" aria-label="Duração em minutos"><button class="btn">Salvar percurso</button></form></div>`;
+}
+function vGanhos(){
+  const done=walks.filter(t=>t.w===ME&&t.status==='concluido');
+  const gross=done.reduce((a,t)=>a+price(t),0),fee=Math.round(gross*rate()*100)/100;
+  return `<div class="pad"><h1 class="ttl">Ganhos de dezembro</h1><div class="big">${brl(Math.round((gross-fee)*100)/100)}</div><p class="mute">líquido em ${done.length} passeios concluídos</p>${lvl()}
+  <div class="stats"><div><b>${brl(gross)}</b><span>bruto</span></div><div><b>${brl(fee)}</b><span>taxa ${pct(rate())}</span></div><div><b>${brl(done.length?Math.round((gross-fee)/done.length*100)/100:0)}</b><span>por passeio</span></div></div>
+  <h3>Extrato</h3><table><thead><tr><th>Passeio</th><th class="n">Bruto</th><th class="n">Líquido</th></tr></thead><tbody>${done.map(t=>`<tr><td>${esc(t.pet)} <span class="mute sm">${slot(t.k)}</span></td><td class="n">${brl(price(t))}</td><td class="n">${brl(net(price(t)))}</td></tr>`).join('')}</tbody></table></div>`;
+}
+const TABS={tutor:[['buscar','Buscar','search'],['agenda','Agenda','cal'],['passeios','Passeios','walk']],walker:[['pedidos','Pedidos','inbox'],['agenda','Agenda','cal'],['percursos','Percursos','walk'],['ganhos','Ganhos','wallet']]};
+function badge(id){
+  if(id==='pedidos'){const n=walks.filter(t=>t.w===ME&&t.status==='pendente').length;return n?`<em>${n}</em>`:''}
+  if(id==='passeios'){const n=walks.filter(t=>t.tutor==='Ana'&&t.status==='concluido'&&!t.rated).length;return n?`<em>${n}</em>`:''}
+  return '';
+}
+function sheet(){
+  const s=st.sheet;if(!s)return '';
+  let b='';
+  if(s.type==='req'){const w=byId(st.prof),ov=[...st.need].filter(k=>w.avail.has(k)),opts=ov.length?ov:[...w.avail];
+    b=`<h3 style="margin-top:4px">Solicitar passeio com ${w.name.split(' ')[0]}</h3><label class="f">${ov.length?'Horários que combinam com o Paçoca':'Horários livres da passeadora'}</label>
+    <div class="opt">${opts.map(k=>`<button class="chip" data-a="pk:${k}" aria-pressed="${s.k===k}">${slot(k)}</button>`).join('')}</div>
+    <label class="f">Duração</label><div class="two" style="margin-top:0">${[30,60].map(d=>`<button class="dur" data-a="pd:${d}" aria-pressed="${s.dur===d}"><span class="sm mute">${d} min</span><b>${brl(d===60?w.p60:w.p30)}</b></button>`).join('')}</div>
+    <label class="f" for="nt">Recado para a passeadora</label><textarea class="in" id="nt" data-m="t" placeholder="Ex.: Ele puxa quando vê bicicleta">${esc(s.t||'')}</textarea>
+    <button class="btn w" style="margin-top:14px" data-a="sendreq" ${s.k?'':'disabled'}>Enviar pedido · ${brl(s.dur===60?w.p60:w.p30)}</button>`}
+  if(s.type==='rate'){const t=walks.find(x=>x.id===s.id),w=byId(t.w);
+    b=`<h3 style="margin-top:4px">Como foi o passeio com ${w.name.split(' ')[0]}?</h3><p class="sm mute">${slot(t.k)} · ${t.dur} min</p>
+    ${CR.map((c,i)=>`<div class="crit"><span>${c}</span><span class="stars">${[1,2,3,4,5].map(v=>`<button class="${s.c[i]>=v?'y':''}" data-a="star:${i}-${v}" aria-label="${c}: ${v} de 5">★</button>`).join('')}</span></div>`).join('')}
+    <label class="f" for="cm">Comentário</label><textarea class="in" id="cm" data-m="t" placeholder="O que outros tutores precisam saber?">${esc(s.t||'')}</textarea>
+    <button class="btn w" style="margin-top:14px" data-a="sendrate" ${s.c.every(v=>v)?'':'disabled'}>Publicar avaliação</button>`}
+  if(s.type==='fin'){const t=walks.find(x=>x.id===s.id),w=byId(ME);
+    b=`<h3 style="margin-top:4px">Finalizar passeio de ${esc(t.pet)}</h3><label class="f">Percurso feito</label>
+    ${w.routes.map((r,i)=>`<button class="ropt" data-a="pr:${i}" aria-pressed="${s.r===i}">${rmap(r.seed,64)}<span><b>${esc(r.n)}</b><br><span class="sm mute">${r.km.toString().replace('.',',')} km · ${r.min} min</span></span></button>`).join('')}
+    <label class="f" for="fn">Resumo para o tutor</label><textarea class="in" id="fn" data-m="t" placeholder="Xixi, cocô, água, comportamento…">${esc(s.t||'')}</textarea>
+    <button class="btn w k" style="margin-top:14px" data-a="sendfin">Concluir e enviar resumo</button>`}
+  return `<div class="ov" data-a="close"><div class="sh" role="dialog" aria-modal="true">${b}<button class="btn g w" style="margin-top:8px" data-a="close">Cancelar</button></div></div>`;
+}
+const app=document.getElementById('app'),toastEl=document.getElementById('toast');
+let lastKey='',tt;
+function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),3400)}
+function body(){
+  if(st.role==='tutor'){if(st.prof)return vProfile();return {buscar:vBuscar,agenda:vAgendaT,passeios:vPasseiosT}[st.tab]()}
+  return {pedidos:vPedidos,agenda:vAgendaW,percursos:vPercursos,ganhos:vGanhos}[st.tab]();
+}
+function render(){
+  const sc=app.querySelector('.scr'),key=st.role+st.tab+st.prof,top=sc&&key===lastKey?sc.scrollTop:0;lastKey=key;
+  const who=st.role==='tutor'?'<div class="av s" style="--h:340">AS</div>':avt(byId(ME),'s');
+  app.innerHTML=`<div class="sb"><span>9:41</span><svg viewBox="0 0 46 12" aria-hidden="true"><g fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="22" y="1" width="20" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="24" y="3" width="13" height="6" rx="1.5"/><rect x="43" y="4" width="2" height="4" rx="1"/></g></svg></div>
+  ${st.prof?'':`<div class="top"><div class="logo">${IC.paw}DogTour</div>${who}</div>`}
+  <div class="scr">${body()}</div>
+  ${st.prof?'':`<nav class="tabs">${TABS[st.role].map(([id,l,ic])=>`<button data-a="tab:${id}" aria-current="${st.tab===id}">${IC[ic]}${l}${badge(id)}</button>`).join('')}</nav>`}
+  ${sheet()}`;
+  app.querySelector('.scr').scrollTop=top;
+  document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===st.role));
+}
+function setRole(r){st.role=r;st.tab=r==='tutor'?'buscar':'pedidos';st.prof=null;st.sheet=null;render()}
+document.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>setRole(b.dataset.r)));
+app.addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]');if(!el)return;
+  if(el.classList.contains('ov')&&e.target!==el)return;
+  const [a,v]=el.dataset.a.split(':');const s=st.sheet;
+  if(a==='tab'){st.tab=v;st.prof=null}
+  else if(a==='open'){st.prof=v}
+  else if(a==='back'){st.prof=null}
+  else if(a==='sort'){st.sort=v}
+  else if(a==='need'){st.need.has(v)?st.need.delete(v):st.need.add(v)}
+  else if(a==='av'){const w=byId(ME);w.avail.has(v)?w.avail.delete(v):w.avail.add(v)}
+  else if(a==='ad'){toast('Clique registrado para o parceiro. É essa métrica que você vende ao anunciante.');return}
+  else if(a==='req'){const w=byId(st.prof),ov=[...st.need].filter(k=>w.avail.has(k));st.sheet={type:'req',k:ov[0]||null,dur:30}}
+  else if(a==='pk'){s.k=v}else if(a==='pd'){s.dur=+v}
+  else if(a==='sendreq'){const w=byId(st.prof),t={id:'n'+Date.now(),w:w.id,tutor:'Ana',pet:'Paçoca',info:'vira-lata, 4 anos, porte médio',k:s.k,dur:s.dur,status:'pendente',msg:s.t};walks.push(t);st.sheet=null;st.prof=null;st.tab='passeios';
+    if(w.id===ME)toast('Pedido enviado. Troque para “Sou passeador” e aceite como Marina.');
+    else{toast(`Pedido enviado para ${w.name.split(' ')[0]}.`);setTimeout(()=>{t.status='aceito';if(st.role==='tutor'){toast(`${w.name.split(' ')[0]} confirmou o passeio de ${slot(t.k)}.`);render()}},2600)}}
+  else if(a==='close'){st.sheet=null}
+  else if(a==='rate'){st.sheet={type:'rate',id:v,c:[0,0,0,0]}}
+  else if(a==='star'){const [i,n]=v.split('-');s.c[+i]=+n}
+  else if(a==='sendrate'){const t=walks.find(x=>x.id===s.id),w=byId(t.w),m=s.c.reduce((x,y)=>x+y)/4;
+    w.crit=w.crit.map((c,i)=>(c*w.n+s.c[i])/(w.n+1));w.r=(w.r*w.n+m)/(w.n+1);w.n++;
+    w.reviews.unshift({by:'Ana',pet:'Paçoca',c:s.c,t:s.t||'',w:'agora'});t.rated=m;st.sheet=null;toast(`Avaliação publicada no perfil de ${w.name.split(' ')[0]}.`)}
+  else if(a==='acc'||a==='dec'){const t=walks.find(x=>x.id===v);t.status=a==='acc'?'aceito':'recusado';toast(a==='acc'?`Passeio com ${t.pet} confirmado. ${t.tutor} foi avisado(a).`:'Pedido recusado.')}
+  else if(a==='fin'){st.sheet={type:'fin',id:v,r:0}}
+  else if(a==='pr'){s.r=+v}
+  else if(a==='sendfin'){const t=walks.find(x=>x.id===s.id);t.status='concluido';t.route=s.r;t.note=s.t||'Passeio tranquilo, tudo certo.';st.sheet=null;toast(`Resumo enviado para ${t.tutor}. Valor entrou em Ganhos.`)}
+  render();
+});
+app.addEventListener('input',e=>{
+  if(e.target.id==='q'){st.q=e.target.value;document.getElementById('list').innerHTML=list();return}
+  if(e.target.dataset.m&&st.sheet)st.sheet[e.target.dataset.m]=e.target.value;
+});
+app.addEventListener('submit',e=>{
+  e.preventDefault();const w=byId(ME),n=document.getElementById('rn').value.trim();if(!n)return;
+  w.routes.push({n,km:+document.getElementById('rk').value,min:+document.getElementById('rm').value,seed:60+w.routes.length*7});
+  toast('Percurso salvo e visível no seu perfil.');render();
+});
+if(innerWidth<600)document.querySelector('.how').removeAttribute('open');
+render();
+}
+</script>
+</body>
+</html>
