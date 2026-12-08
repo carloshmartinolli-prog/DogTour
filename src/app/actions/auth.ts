@@ -7,15 +7,31 @@ import type { FormState } from "./types";
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CONFIG_ERROR = "O DogTour está sem conexão com o banco de dados. Abra /status para ver o diagnóstico.";
+
+/** Cria o cliente sem derrubar a página se a configuração estiver errada. */
+async function client() {
+  try {
+    return await createClient();
+  } catch (e) {
+    console.error("[DogTour] Falha ao conectar no Supabase. Confira as variáveis de ambiente.", e);
+    return null;
+  }
+}
 
 export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
   const email = text(fd, "email").toLowerCase();
   const password = String(fd.get("password") ?? "");
   if (!EMAIL.test(email) || !password) return { error: "Preencha e-mail e senha." };
 
-  const supabase = await createClient();
+  const supabase = await client();
+  if (!supabase) return { error: CONFIG_ERROR };
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
+    if (error.status === 0 || error.name === "AuthRetryableFetchError") {
+      console.error("[DogTour] Supabase não respondeu no login.", error);
+      return { error: CONFIG_ERROR };
+    }
     if (error.code === "email_not_confirmed") return { error: "Confirme seu e-mail antes de entrar. O link está na sua caixa de entrada." };
     return { error: "E-mail ou senha incorretos." };
   }
@@ -38,7 +54,8 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   if (!neighborhood || !city) return { error: "Informe seu bairro e sua cidade." };
   if (fd.get("terms") !== "on") return { error: "Para criar a conta, aceite os termos de uso." };
 
-  const supabase = await createClient();
+  const supabase = await client();
+  if (!supabase) return { error: CONFIG_ERROR };
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -48,6 +65,8 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
     },
   });
   if (error) {
+    console.error("[DogTour] Erro no cadastro:", error.code, error.status, error.message);
+    if (error.status === 0 || error.name === "AuthRetryableFetchError") return { error: CONFIG_ERROR };
     if (error.code === "user_already_exists") return { error: "Já existe uma conta com esse e-mail. Tente entrar." };
     if (error.code === "weak_password") return { error: "Senha fraca. Use letras e números, com pelo menos 8 caracteres." };
     return { error: "Não foi possível criar a conta agora. Tente de novo em instantes." };
