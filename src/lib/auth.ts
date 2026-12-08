@@ -15,7 +15,13 @@ export type Profile = {
 
 /** Usuário logado e seu perfil, ou null. */
 export async function getSession() {
-  const supabase = await createClient();
+  let supabase: Awaited<ReturnType<typeof createClient>>;
+  try {
+    supabase = await createClient();
+  } catch (e) {
+    console.error("[DogTour] Falha ao conectar no Supabase. Confira as variáveis de ambiente.", e);
+    return null;
+  }
   const {
     data: { user },
   } = await supabase.auth.getUser();
