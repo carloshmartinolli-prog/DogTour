@@ -10,7 +10,7 @@ Marketplace de passeio de cães: tutores encontram, comparam e avaliam passeador
 | Etapa | Entrega | Status |
 |---|---|---|
 | 1 | Cadastro e login (tutor e passeador), perfis, pets | **Pronto** |
-| 2 | Verificação: documento, selfie e certidão, com aprovação manual | Banco pronto, telas a fazer |
+| 2 | Verificação: documento, selfie e certidão, com aprovação manual | **Pronto** |
 | 3 | Agenda dos dois lados e busca por compatibilidade | A fazer |
 | 4 | Pedido, aceite e passeio de apresentação | A fazer |
 | 5 | Fotos de início e fim, resumo com percurso, avaliações | Banco pronto, telas a fazer |
@@ -29,8 +29,12 @@ Marketplace de passeio de cães: tutores encontram, comparam e avaliam passeador
 2. Guarde a senha do banco num lugar seguro.
 
 ### 2. Criar as tabelas
-1. No painel do projeto, abra **SQL Editor** → **New query**.
-2. Cole todo o conteúdo de [`supabase/migrations/20261207000000_base.sql`](supabase/migrations/20261207000000_base.sql) e clique em **Run**.
+No painel do projeto, abra **SQL Editor** → **New query** e rode, **um de cada vez e nesta ordem**, o conteúdo de cada arquivo da pasta [`supabase/migrations`](supabase/migrations):
+
+1. `20261207000000_base.sql`: tabelas e regras de segurança
+2. `20261208000000_verificacao.sql`: regras da verificação de passeadores
+
+Cada arquivo só pode ser rodado uma vez. Quando surgir um arquivo novo nessa pasta, rode apenas ele.
 
 Isso cria as tabelas, as regras de segurança (cada usuário só vê e altera o que é dele) e as pastas de arquivos.
 
@@ -72,7 +76,7 @@ update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'seu@email.com');
 ```
 
-O administrador aprova a verificação dos passeadores (telas na etapa 2).
+O administrador aprova a verificação dos passeadores em **Verificações** (menu do topo).
 
 ## Estrutura
 
@@ -84,11 +88,14 @@ src/
     inicio                           painel com os primeiros passos de cada perfil
     perfil                           dados pessoais e perfil profissional do passeador
     pets                             pets do tutor
+    verificacao                      envio de documentos pelo passeador
+    admin/verificacoes               análise e aprovação dos passeadores
     actions/                         Server Actions (toda gravação passa por aqui)
   components/                        peças de interface
   lib/                               sessão, Supabase e textos fixos
   proxy.ts                           renova a sessão e protege as páginas internas
-supabase/migrations/                 esquema do banco
+supabase/migrations/                 esquema do banco (rodar em ordem)
+supabase/config.jsonc                configuração do Supabase local (opcional)
 docs/                                protótipo e briefing
 ```
 

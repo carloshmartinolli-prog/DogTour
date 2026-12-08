@@ -10,10 +10,12 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
   ],
   walker: [
     { href: "/inicio", label: "Início" },
+    { href: "/verificacao", label: "Verificação" },
     { href: "/perfil", label: "Perfil" },
   ],
   admin: [
     { href: "/inicio", label: "Início" },
+    { href: "/admin/verificacoes", label: "Verificações" },
     { href: "/perfil", label: "Perfil" },
   ],
 };
