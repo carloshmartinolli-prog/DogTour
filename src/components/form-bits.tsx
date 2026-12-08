@@ -11,7 +11,8 @@ export function useFormAction(fn: (state: FormState, fd: FormData) => Promise<Fo
   const [state, action, pending] = useActionState(fn, undefined);
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const fd = new FormData(e.currentTarget, submitter);
     startTransition(() => action(fd));
   };
   return { state, onSubmit, pending };

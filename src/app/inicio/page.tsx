@@ -13,6 +13,24 @@ export default async function Page() {
   let steps: Step[];
   let badge: { label: string; tone: string } | null = null;
 
+  if (profile.role === "admin") {
+    const { count } = await supabase.from("verifications").select("id", { count: "exact", head: true }).eq("status", "em_analise");
+    const n = count ?? 0;
+    return (
+      <AppShell role={profile.role} active="/inicio">
+        <h1 className="font-display text-3xl font-semibold">Olá, {firstName(profile.full_name)}</h1>
+        <p className="mt-1 text-mute">Painel de administração do DogTour.</p>
+        <Link href="/admin/verificacoes" className="mt-6 flex items-center justify-between gap-4 rounded-3xl bg-card p-5">
+          <span>
+            <b className="block text-lg">Verificações de passeadores</b>
+            <span className="text-sm text-mute">{n ? `${n} aguardando sua análise` : "Nada pendente agora"}</span>
+          </span>
+          <span className={`grid size-12 place-items-center rounded-full font-display text-xl font-semibold ${n ? "bg-brand text-white" : "bg-white text-mute"}`}>{n}</span>
+        </Link>
+      </AppShell>
+    );
+  }
+
   if (profile.role === "walker") {
     const { data: w } = await supabase
       .from("walker_profiles")
@@ -23,7 +41,7 @@ export default async function Page() {
     badge = VERIFICATION[v];
     steps = [
       { done: !!(w?.bio && w?.price_30), title: "Monte seu perfil profissional", text: "Bio, experiência e preços de 30 e 60 minutos.", href: "/perfil" },
-      { done: v === "aprovado", title: "Envie seus documentos", text: "Documento, selfie e certidão de antecedentes. É o que dá confiança ao tutor.", soon: true },
+      { done: v === "aprovado", title: v === "em_analise" ? "Documentos em análise" : "Envie seus documentos", text: v === "em_analise" ? "Você será avisado assim que a análise terminar." : "Documento, selfie e certidão de antecedentes. É o que dá confiança ao tutor.", href: "/verificacao" },
       { done: false, title: "Abra sua agenda", text: "Marque os horários em que você está livre na semana.", soon: true },
       { done: false, title: "Cadastre seus percursos", text: "Os tutores veem suas rotas antes de contratar.", soon: true },
     ];
