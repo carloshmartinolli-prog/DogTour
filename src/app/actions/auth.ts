@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/supabase/env";
 import type { FormState } from "./types";
@@ -14,6 +14,7 @@ async function client() {
   try {
     return await createClient();
   } catch (e) {
+    unstable_rethrow(e);
     console.error("[DogTour] Falha ao conectar no Supabase. Confira as variáveis de ambiente.", e);
     return null;
   }

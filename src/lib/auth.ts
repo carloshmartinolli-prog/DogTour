@@ -1,5 +1,5 @@
 import "server-only";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { createClient } from "./supabase/server";
 
 export type Role = "tutor" | "walker" | "admin";
@@ -19,6 +19,7 @@ export async function getSession() {
   try {
     supabase = await createClient();
   } catch (e) {
+    unstable_rethrow(e); // sinais internos do Next (ex.: rota dinâmica no build) não são erro
     console.error("[DogTour] Falha ao conectar no Supabase. Confira as variáveis de ambiente.", e);
     return null;
   }
