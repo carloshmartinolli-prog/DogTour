@@ -37,21 +37,25 @@ export default async function Page() {
       .select("bio, price_30, verification")
       .eq("id", profile.id)
       .single<{ bio: string | null; price_30: number | null; verification: Verification }>();
+    const { count: slots } = await supabase.from("availability").select("day", { count: "exact", head: true }).eq("walker_id", profile.id);
     const v = w?.verification ?? "pendente";
     badge = VERIFICATION[v];
     steps = [
       { done: !!(w?.bio && w?.price_30), title: "Monte seu perfil profissional", text: "Bio, experiência e preços de 30 e 60 minutos.", href: "/perfil" },
       { done: v === "aprovado", title: v === "em_analise" ? "Documentos em análise" : "Envie seus documentos", text: v === "em_analise" ? "Você será avisado assim que a análise terminar." : "Documento, selfie e certidão de antecedentes. É o que dá confiança ao tutor.", href: "/verificacao" },
-      { done: false, title: "Abra sua agenda", text: "Marque os horários em que você está livre na semana.", soon: true },
+      { done: (slots ?? 0) > 0, title: "Abra sua agenda", text: "Marque os horários em que você está livre na semana.", href: "/agenda" },
       { done: false, title: "Cadastre seus percursos", text: "Os tutores veem suas rotas antes de contratar.", soon: true },
     ];
   } else {
-    const { count } = await supabase.from("pets").select("id", { count: "exact", head: true }).eq("tutor_id", profile.id);
+    const [{ count }, { count: needs }] = await Promise.all([
+      supabase.from("pets").select("id", { count: "exact", head: true }).eq("tutor_id", profile.id),
+      supabase.from("needs").select("day", { count: "exact", head: true }).eq("tutor_id", profile.id),
+    ]);
     steps = [
       { done: !!profile.neighborhood, title: "Complete seu perfil", text: "Bairro e cidade para mostrar passeadores perto de você.", href: "/perfil" },
       { done: (count ?? 0) > 0, title: "Cadastre seu pet", text: "Porte e temperamento ajudam o passeador a se preparar.", href: "/pets" },
-      { done: false, title: "Marque a agenda do seu cão", text: "Os horários em que ele precisa passear.", soon: true },
-      { done: false, title: "Encontre um passeador", text: "Veja quem está livre nos seus horários e compare avaliações.", soon: true },
+      { done: (needs ?? 0) > 0, title: "Marque a agenda do seu cão", text: "Os horários em que ele precisa passear.", href: "/agenda" },
+      { done: false, title: "Encontre um passeador", text: "Veja quem está livre nos seus horários e compare avaliações.", href: "/buscar" },
     ];
   }
 
