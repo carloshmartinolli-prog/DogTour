@@ -11,7 +11,7 @@ Marketplace de passeio de cães: tutores encontram, comparam e avaliam passeador
 |---|---|---|
 | 1 | Cadastro e login (tutor e passeador), perfis, pets | **Pronto** |
 | 2 | Verificação: documento, selfie e certidão, com aprovação manual | **Pronto** |
-| 3 | Agenda dos dois lados e busca por compatibilidade | A fazer |
+| 3 | Agenda dos dois lados e busca por compatibilidade | **Pronto** |
 | 4 | Pedido, aceite e passeio de apresentação | A fazer |
 | 5 | Fotos de início e fim, resumo com percurso, avaliações | Banco pronto, telas a fazer |
 | 6 | Percursos-padrão do passeador | Banco pronto, telas a fazer |
@@ -33,6 +33,7 @@ No painel do projeto, abra **SQL Editor** → **New query** e rode, **um de cada
 
 1. `20261207000000_base.sql`: tabelas e regras de segurança
 2. `20261208000000_verificacao.sql`: regras da verificação de passeadores
+3. `20261211000000_agenda_busca.sql`: gravação da agenda e busca de passeadores
 
 Cada arquivo só pode ser rodado uma vez. Quando surgir um arquivo novo nessa pasta, rode apenas ele.
 

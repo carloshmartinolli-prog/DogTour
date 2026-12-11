@@ -1,0 +1,164 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/app-shell";
+import { Avatar, Badges, Rating } from "@/components/walker-bits";
+import { WeekView } from "@/components/week-view";
+import { requireSession } from "@/lib/auth";
+import { brl, cellOf } from "@/lib/labels";
+
+export const metadata: Metadata = { title: "Passeador" };
+
+type WalkerRow = {
+  bio: string | null;
+  experience_years: number | null;
+  price_30: number | null;
+  price_60: number | null;
+  tags: string[];
+  verification: string;
+  is_founder: boolean;
+  rating_avg: number;
+  rating_count: number;
+  profiles: { full_name: string; neighborhood: string | null; city: string | null; avatar_url: string | null } | null;
+};
+type Review = { id: string; punctuality: number; care: number; communication: number; route_score: number; comment: string | null; created_at: string };
+type Cell = { day: number; slot: number };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const { supabase, profile } = await requireSession();
+  const isSelf = profile.id === id;
+
+  const [{ data: w }, { data: free }, { data: mine }, { data: reviews }] = await Promise.all([
+    supabase
+      .from("walker_profiles")
+      .select("bio, experience_years, price_30, price_60, tags, verification, is_founder, rating_avg, rating_count, profiles(full_name, neighborhood, city, avatar_url)")
+      .eq("id", id)
+      .maybeSingle<WalkerRow>(),
+    supabase.from("availability").select("day, slot").eq("walker_id", id).returns<Cell[]>(),
+    profile.role === "tutor"
+      ? supabase.from("needs").select("day, slot").eq("tutor_id", profile.id).returns<Cell[]>()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("reviews")
+      .select("id, punctuality, care, communication, route_score, comment, created_at")
+      .eq("walker_id", id)
+      .order("created_at", { ascending: false })
+      .limit(10)
+      .returns<Review[]>(),
+  ]);
+
+  // Só passeadores verificados ficam visíveis; o próprio passeador e o admin sempre veem.
+  if (!w?.profiles || (w.verification !== "aprovado" && !isSelf && profile.role !== "admin")) notFound();
+  const p = w.profiles;
+  const freeSet = new Set((free ?? []).map((c) => cellOf(c.day, c.slot)));
+  const mineSet = mine ? new Set(mine.map((c) => cellOf(c.day, c.slot))) : undefined;
+  const matches = mineSet ? [...mineSet].filter((c) => freeSet.has(c)).length : 0;
+
+  return (
+    <AppShell role={profile.role} active={profile.role === "tutor" ? "/buscar" : "/agenda"}>
+      {profile.role === "tutor" && (
+        <Link href="/buscar" className="mb-4 inline-block text-sm font-bold text-mute hover:text-ink">
+          ← Voltar para a busca
+        </Link>
+      )}
+      {isSelf && (
+        <p className="mb-4 rounded-2xl bg-card px-4 py-3 text-sm text-mute">
+          É assim que os tutores veem seu perfil.{" "}
+          {w.verification !== "aprovado" && <b className="text-brand-ink">Ele só aparece na busca depois da verificação.</b>}
+        </p>
+      )}
+
+      <div className="flex items-start gap-4">
+        <Avatar name={p.full_name} url={p.avatar_url} size="size-20" />
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-3xl font-semibold">{p.full_name}</h1>
+          <p className="text-mute">{[p.neighborhood, p.city].filter(Boolean).join(", ")}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            {w.verification === "aprovado" && <Badges founder={w.is_founder} />}
+            <Rating avg={w.rating_avg} count={w.rating_count} />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        {[
+          ["30 minutos", w.price_30],
+          ["60 minutos", w.price_60],
+        ].map(([label, v]) => (
+          <div key={label as string} className="rounded-2xl bg-card p-4">
+            <span className="block text-sm text-mute">{label}</span>
+            <b className="font-display text-2xl">{brl(v as number | null) ?? "—"}</b>
+          </div>
+        ))}
+      </div>
+
+      {(w.bio || w.experience_years || w.tags.length > 0) && (
+        <section className="mt-8">
+          <h2 className="font-display text-xl font-semibold">Sobre</h2>
+          {w.experience_years ? (
+            <p className="mt-1 text-sm font-bold text-mute">
+              {w.experience_years} {w.experience_years === 1 ? "ano" : "anos"} de experiência
+            </p>
+          ) : null}
+          {w.bio && <p className="mt-2 whitespace-pre-line">{w.bio}</p>}
+          {w.tags.length > 0 && (
+            <p className="mt-3 flex flex-wrap gap-1.5">
+              {w.tags.map((t) => (
+                <span key={t} className="rounded-full bg-card px-3 py-1 text-sm font-semibold">
+                  {t}
+                </span>
+              ))}
+            </p>
+          )}
+        </section>
+      )}
+
+      <section className="mt-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-semibold">Agenda da semana</h2>
+          {mineSet && mineSet.size > 0 && (
+            <span className={`text-sm font-bold ${matches ? "text-park" : "text-mute"}`}>
+              {matches ? `Livre em ${matches} de ${mineSet.size} horários seus` : "Sem horários em comum"}
+            </span>
+          )}
+        </div>
+        <div className="mt-3 rounded-3xl bg-card p-3 sm:p-5">
+          {freeSet.size ? <WeekView free={freeSet} mine={mineSet} /> : <p className="p-3 text-center text-sm text-mute">Agenda ainda não preenchida.</p>}
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="font-display text-xl font-semibold">Avaliações</h2>
+        {reviews && reviews.length > 0 ? (
+          <ul className="mt-3 grid gap-3">
+            {reviews.map((r) => (
+              <li key={r.id} className="rounded-2xl bg-card p-4">
+                <p className="text-sm font-bold">
+                  ★ {((r.punctuality + r.care + r.communication + r.route_score) / 4).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}
+                  <span className="ml-2 font-normal text-mute">{new Date(r.created_at).toLocaleDateString("pt-BR")}</span>
+                </p>
+                {r.comment && <p className="mt-1">{r.comment}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 rounded-2xl bg-card p-4 text-sm text-mute">
+            Ainda sem avaliações. Todo primeiro passeio começa com um passeio de apresentação, para vocês se conhecerem.
+          </p>
+        )}
+      </section>
+
+      {profile.role === "tutor" && (
+        <div className="sticky bottom-4 mt-8">
+          <button disabled className="min-h-12 w-full rounded-2xl bg-brand px-5 font-bold text-white opacity-60 shadow-lg">
+            Pedir passeio de apresentação · em breve
+          </button>
+        </div>
+      )}
+    </AppShell>
+  );
+}

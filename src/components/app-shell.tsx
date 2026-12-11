@@ -5,11 +5,14 @@ import type { Role } from "@/lib/auth";
 const NAV: Record<Role, { href: string; label: string }[]> = {
   tutor: [
     { href: "/inicio", label: "Início" },
-    { href: "/pets", label: "Meus pets" },
+    { href: "/buscar", label: "Buscar" },
+    { href: "/agenda", label: "Agenda" },
+    { href: "/pets", label: "Pets" },
     { href: "/perfil", label: "Perfil" },
   ],
   walker: [
     { href: "/inicio", label: "Início" },
+    { href: "/agenda", label: "Agenda" },
     { href: "/verificacao", label: "Verificação" },
     { href: "/perfil", label: "Perfil" },
   ],

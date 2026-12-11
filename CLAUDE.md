@@ -14,4 +14,5 @@ Marketplace de passeio de cães (tutores × passeadores). Contexto de produto e 
 
 ## Pendências conhecidas
 - Transições de status do passeio (aceitar, concluir, cancelar) devem virar funções do banco na etapa 4; hoje a política permite que tutor ou passeador alterem o status.
-- Ícones PNG para iOS (apple-touch-icon) ainda não existem; só há o SVG.
+- Confirmação de e-mail está DESLIGADA no Supabase (limite de 2 e-mails/hora do servidor padrão). Religar junto com SMTP próprio antes do piloto.
+- Agenda é uma grade semanal fixa (7 dias × 5 faixas, célula = dia*5+faixa); exceções por data ficam para depois do piloto.

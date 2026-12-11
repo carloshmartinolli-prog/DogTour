@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/supabase/env";
 import type { FormState } from "./types";
@@ -14,6 +14,7 @@ async function client() {
   try {
     return await createClient();
   } catch (e) {
+    unstable_rethrow(e);
     console.error("[DogTour] Falha ao conectar no Supabase. Confira as variáveis de ambiente.", e);
     return null;
   }
@@ -68,6 +69,8 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
     console.error("[DogTour] Erro no cadastro:", error.code, error.status, error.message);
     if (error.status === 0 || error.name === "AuthRetryableFetchError") return { error: CONFIG_ERROR };
     if (error.code === "user_already_exists") return { error: "Já existe uma conta com esse e-mail. Tente entrar." };
+    if (error.code === "over_email_send_rate_limit" || error.status === 429)
+      return { error: "Muitos cadastros em pouco tempo. Aguarde alguns minutos e tente de novo." };
     if (error.code === "weak_password") return { error: "Senha fraca. Use letras e números, com pelo menos 8 caracteres." };
     return { error: "Não foi possível criar a conta agora. Tente de novo em instantes." };
   }
