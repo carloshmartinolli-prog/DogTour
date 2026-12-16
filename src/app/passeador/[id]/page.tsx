@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { Avatar, Badges, Rating } from "@/components/walker-bits";
 import { WeekView } from "@/components/week-view";
-import { requireSession } from "@/lib/auth";
+import { firstName, requireSession } from "@/lib/auth";
+import { todaySP } from "@/lib/dates";
 import { brl, cellOf } from "@/lib/labels";
+import { requestNow } from "@/lib/walks";
+import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Passeador" };
 
@@ -57,6 +60,25 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const freeSet = new Set((free ?? []).map((c) => cellOf(c.day, c.slot)));
   const mineSet = mine ? new Set(mine.map((c) => cellOf(c.day, c.slot))) : undefined;
   const matches = mineSet ? [...mineSet].filter((c) => freeSet.has(c)).length : 0;
+
+  // Dados do pedido de passeio (só para tutor vendo passeador verificado).
+  let request: { pets: { id: string; name: string }[]; intro: boolean; openIntro: string | null } | null = null;
+  if (profile.role === "tutor" && w.verification === "aprovado") {
+    const [{ data: pets }, { data: introDone }, { data: open }] = await Promise.all([
+      supabase.from("pets").select("id, name").eq("tutor_id", profile.id).order("created_at").returns<{ id: string; name: string }[]>(),
+      supabase.rpc("intro_done", { p_tutor: profile.id, p_walker: id }),
+      supabase
+        .from("walks")
+        .select("id")
+        .eq("tutor_id", profile.id)
+        .eq("walker_id", id)
+        .eq("kind", "apresentacao")
+        .or(`status.eq.aceito,and(status.eq.pendente,scheduled_at.gt.${new Date(requestNow()).toISOString()})`)
+        .limit(1)
+        .returns<{ id: string }[]>(),
+    ]);
+    request = { pets: pets ?? [], intro: !introDone, openIntro: open?.[0]?.id ?? null };
+  }
 
   return (
     <AppShell role={profile.role} active={profile.role === "tutor" ? "/buscar" : "/agenda"}>
@@ -152,12 +174,31 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         )}
       </section>
 
-      {profile.role === "tutor" && (
-        <div className="sticky bottom-4 mt-8">
-          <button disabled className="min-h-12 w-full rounded-2xl bg-brand px-5 font-bold text-white opacity-60 shadow-lg">
-            Pedir passeio de apresentação · em breve
-          </button>
-        </div>
+      {request && (
+        <section id="pedir" className="mt-8 scroll-mt-20">
+          <h2 className="mb-3 font-display text-xl font-semibold">{request.intro ? "Conhecer " + firstName(p.full_name) : "Agendar passeio"}</h2>
+          {request.openIntro ? (
+            <Link href={`/passeios/${request.openIntro}`} className="block rounded-2xl bg-brand-soft p-4 font-semibold text-brand-ink">
+              Você já tem um passeio de apresentação com {firstName(p.full_name)} em andamento. Ver pedido →
+            </Link>
+          ) : request.pets.length === 0 ? (
+            <Link href="/pets" className="block rounded-2xl bg-brand-soft p-4 font-semibold text-brand-ink">
+              Cadastre seu pet antes de pedir um passeio →
+            </Link>
+          ) : (
+            <RequestForm
+              walkerId={id}
+              walkerFirstName={firstName(p.full_name)}
+              free={[...freeSet]}
+              pets={request.pets}
+              intro={request.intro}
+              price30={w.price_30}
+              price60={w.price_60}
+              today={todaySP()}
+              now={requestNow()}
+            />
+          )}
+        </section>
       )}
     </AppShell>
   );

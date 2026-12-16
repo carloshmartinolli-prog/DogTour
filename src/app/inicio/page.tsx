@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { firstName, requireSession } from "@/lib/auth";
 import { VERIFICATION, type Verification } from "@/lib/labels";
+import { fmtWhen, requestNow } from "@/lib/walks";
 
 export const metadata: Metadata = { title: "Início" };
 
@@ -47,19 +48,39 @@ export default async function Page() {
       { done: false, title: "Cadastre seus percursos", text: "Os tutores veem suas rotas antes de contratar.", soon: true },
     ];
   } else {
-    const [{ count }, { count: needs }] = await Promise.all([
+    const [{ count }, { count: needs }, { count: walks }] = await Promise.all([
       supabase.from("pets").select("id", { count: "exact", head: true }).eq("tutor_id", profile.id),
       supabase.from("needs").select("day", { count: "exact", head: true }).eq("tutor_id", profile.id),
+      supabase.from("walks").select("id", { count: "exact", head: true }).eq("tutor_id", profile.id),
     ]);
     steps = [
       { done: !!profile.neighborhood, title: "Complete seu perfil", text: "Bairro e cidade para mostrar passeadores perto de você.", href: "/perfil" },
       { done: (count ?? 0) > 0, title: "Cadastre seu pet", text: "Porte e temperamento ajudam o passeador a se preparar.", href: "/pets" },
       { done: (needs ?? 0) > 0, title: "Marque a agenda do seu cão", text: "Os horários em que ele precisa passear.", href: "/agenda" },
-      { done: false, title: "Encontre um passeador", text: "Veja quem está livre nos seus horários e compare avaliações.", href: "/buscar" },
+      { done: (walks ?? 0) > 0, title: "Peça o passeio de apresentação", text: "Encontre um passeador livre nos seus horários e marque 15 minutos grátis para se conhecerem.", href: "/buscar" },
     ];
   }
 
   const done = steps.filter((s) => s.done).length;
+
+  // Pedidos aguardando resposta do passeador e o próximo passeio confirmado.
+  const mine = profile.role === "walker" ? "walker_id" : "tutor_id";
+  const now = requestNow();
+  const nowIso = new Date(now).toISOString();
+  const [{ count: pendingCount }, { data: next }] = await Promise.all([
+    supabase.from("walks").select("id", { count: "exact", head: true }).eq(mine, profile.id).eq("status", "pendente").gt("scheduled_at", nowIso),
+    supabase
+      .from("walks")
+      .select("id, scheduled_at, kind, pets(name)")
+      .eq(mine, profile.id)
+      .eq("status", "aceito")
+      .gt("scheduled_at", new Date(now - 2 * 60 * 60 * 1000).toISOString())
+      .order("scheduled_at")
+      .limit(1)
+      .returns<{ id: string; scheduled_at: string; kind: string; pets: { name: string } | null }[]>(),
+  ]);
+  const pendingN = pendingCount ?? 0;
+  const nextWalk = next?.[0];
 
   return (
     <AppShell role={profile.role} active="/inicio">
@@ -74,6 +95,34 @@ export default async function Page() {
       <p className="mt-1 text-mute">
         {profile.role === "walker" ? "Prepare seu perfil para receber pedidos." : "Vamos preparar tudo para o primeiro passeio."}
       </p>
+
+      {(pendingN > 0 || nextWalk) && (
+        <div className="mt-6 grid gap-3">
+          {pendingN > 0 && (
+            <Link href="/passeios" className="flex items-center justify-between gap-4 rounded-3xl bg-brand p-5 text-white">
+              <span>
+                <b className="block text-lg">
+                  {profile.role === "walker"
+                    ? `${pendingN} ${pendingN === 1 ? "pedido novo" : "pedidos novos"}`
+                    : `${pendingN} ${pendingN === 1 ? "pedido aguardando" : "pedidos aguardando"} resposta`}
+                </b>
+                <span className="text-sm opacity-90">{profile.role === "walker" ? "Responda rápido: tutor bem atendido volta." : "O passeador responde por aqui."}</span>
+              </span>
+              <span className="font-bold">Ver →</span>
+            </Link>
+          )}
+          {nextWalk && (
+            <Link href={`/passeios/${nextWalk.id}`} className="flex items-center justify-between gap-4 rounded-3xl bg-park-soft p-5">
+              <span>
+                <span className="block text-sm font-bold text-park">Próximo passeio{nextWalk.kind === "apresentacao" ? " · apresentação" : ""}</span>
+                <b className="block text-lg">{fmtWhen(nextWalk.scheduled_at)}</b>
+                {nextWalk.pets?.name && <span className="text-sm text-mute">com {nextWalk.pets.name}</span>}
+              </span>
+              <span className="font-bold text-park">Ver →</span>
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="mt-6 rounded-3xl bg-card p-5">
         <div className="flex items-baseline justify-between">
