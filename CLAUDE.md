@@ -13,7 +13,8 @@ Marketplace de passeio de cães (tutores × passeadores). Contexto de produto e 
 - Antes de entregar: `npx tsc --noEmit`, `npm run lint` e `npm run build`.
 
 ## Pendências conhecidas
-- Passeios só mudam por funções do banco (request_walk, respond_walk, cancel_walk, complete_walk); o app não tem INSERT/UPDATE em walks. Na etapa 5, complete_walk deve passar a exigir as fotos.
+- Passeios só mudam por funções do banco (request_walk, respond_walk, cancel_walk, start_walk, finish_walk, complete_walk); o app não tem INSERT/UPDATE em walks. Passeio normal termina com foto de fim e resumo (finish_walk); complete_walk vale só para a apresentação.
+- Fotos do passeio: `passeios/<passeador>/<passeio>/inicio|fim-<ts>.jpg`, comprimidas no celular (src/lib/photo.ts) antes do envio.
 - Sem notificações ainda: passeador só vê pedido novo ao abrir o app.
 - Confirmação de e-mail está DESLIGADA no Supabase (limite de 2 e-mails/hora do servidor padrão). Religar junto com SMTP próprio antes do piloto.
 - Agenda é uma grade semanal fixa (7 dias × 5 faixas, célula = dia*5+faixa); exceções por data ficam para depois do piloto.
