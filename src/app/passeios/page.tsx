@@ -15,6 +15,7 @@ type Row = {
   scheduled_at: string;
   duration_min: number;
   price: number;
+  start_photo_path: string | null;
   pets: { name: string } | null;
   tutor: { full_name: string } | null;
   walker: { profiles: { full_name: string } | null } | null;
@@ -27,17 +28,17 @@ export default async function Page() {
 
   const { data } = await supabase
     .from("walks")
-    .select("id, kind, status, scheduled_at, duration_min, price, pets(name), tutor:profiles!walks_tutor_id_fkey(full_name), walker:walker_profiles(profiles(full_name))")
+    .select("id, kind, status, scheduled_at, duration_min, price, start_photo_path, pets(name), tutor:profiles!walks_tutor_id_fkey(full_name), walker:walker_profiles(profiles(full_name))")
     .eq(isWalker ? "walker_id" : "tutor_id", profile.id)
     .order("scheduled_at", { ascending: true })
     .limit(200)
     .returns<Row[]>();
-  const rows = (data ?? []).map((r) => ({ ...r, shown: shownStatus(r.status, r.scheduled_at) }));
+  const rows = (data ?? []).map((r) => ({ ...r, shown: shownStatus(r.status, r.scheduled_at, undefined, r.start_photo_path) }));
 
   const groups = [
     { title: isWalker ? "Precisam da sua resposta" : "Aguardando resposta", items: rows.filter((r) => r.shown === "pendente") },
-    { title: "Confirmados", items: rows.filter((r) => r.shown === "aceito") },
-    { title: "Histórico", items: rows.filter((r) => !["pendente", "aceito"].includes(r.shown)).reverse() },
+    { title: "Confirmados", items: rows.filter((r) => r.shown === "aceito" || r.shown === "andamento") },
+    { title: "Histórico", items: rows.filter((r) => !["pendente", "aceito", "andamento"].includes(r.shown)).reverse() },
   ];
 
   return (

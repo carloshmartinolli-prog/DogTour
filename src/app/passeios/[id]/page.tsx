@@ -5,7 +5,9 @@ import { AppShell } from "@/components/app-shell";
 import { Avatar } from "@/components/walker-bits";
 import { firstName, requireSession } from "@/lib/auth";
 import { PET_SIZES, brl, type PetSize } from "@/lib/labels";
-import { STATUS, fmtWhen, requestNow, shownStatus, whatsappLink, type WalkKind, type WalkStatus } from "@/lib/walks";
+import { REVIEW_CRITERIA, STATUS, fmtTime, fmtWhen, requestNow, shownStatus, whatsappLink, type WalkKind, type WalkStatus } from "@/lib/walks";
+import { ReviewForm } from "./review-form";
+import { WalkProgress } from "./walk-progress";
 import { WalkActions } from "./walk-actions";
 
 export const metadata: Metadata = { title: "Passeio" };
@@ -24,6 +26,11 @@ type Walk = {
   walker_note: string | null;
   cancel_reason: string | null;
   cancelled_by: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  start_photo_path: string | null;
+  end_photo_path: string | null;
+  summary: string | null;
   pets: { name: string; breed: string | null; size: PetSize; birth_year: number | null; temperament: string | null; notes: string | null } | null;
   tutor: { full_name: string; neighborhood: string | null; avatar_url: string | null } | null;
   walker: { profiles: { full_name: string; neighborhood: string | null; avatar_url: string | null } | null } | null;
@@ -40,7 +47,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const { data: w } = await supabase
     .from("walks")
     .select(
-      "id, tutor_id, walker_id, kind, status, scheduled_at, duration_min, price, message, meeting_point, walker_note, cancel_reason, cancelled_by, pets(name, breed, size, birth_year, temperament, notes), tutor:profiles!walks_tutor_id_fkey(full_name, neighborhood, avatar_url), walker:walker_profiles(profiles(full_name, neighborhood, avatar_url))",
+      "id, tutor_id, walker_id, kind, status, scheduled_at, duration_min, price, message, meeting_point, walker_note, cancel_reason, cancelled_by, started_at, finished_at, start_photo_path, end_photo_path, summary, pets(name, breed, size, birth_year, temperament, notes), tutor:profiles!walks_tutor_id_fkey(full_name, neighborhood, avatar_url), walker:walker_profiles(profiles(full_name, neighborhood, avatar_url))",
     )
     .eq("id", id)
     .maybeSingle<Walk>();
@@ -50,7 +57,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const other = isWalker ? w.tutor : w.walker?.profiles;
   const otherName = other?.full_name ?? "";
   const now = requestNow();
-  const shown = shownStatus(w.status, w.scheduled_at, now);
+  const shown = shownStatus(w.status, w.scheduled_at, now, w.start_photo_path);
   const st = STATUS[shown];
   const started = new Date(w.scheduled_at).getTime() <= now;
 
@@ -60,6 +67,22 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     phone = (data as string | null) ?? null;
   }
   const pet = w.pets;
+
+  // Fotos do passeio (links temporários) e avaliação já feita.
+  const photoPaths = [w.start_photo_path, w.end_photo_path].filter((x): x is string => !!x);
+  const [{ data: signed }, { data: review }] = await Promise.all([
+    photoPaths.length ? supabase.storage.from("passeios").createSignedUrls(photoPaths, 60 * 60) : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
+    w.status === "concluido"
+      ? supabase
+          .from("reviews")
+          .select("punctuality, care, communication, route_score, comment")
+          .eq("walk_id", w.id)
+          .maybeSingle<Record<(typeof REVIEW_CRITERIA)[number]["key"], number> & { comment: string | null }>()
+      : Promise.resolve({ data: null }),
+  ]);
+  const photoUrl = new Map((signed ?? []).map((x) => [x.path, x.signedUrl]));
+  const canReview = !isWalker && w.status === "concluido" && !review && !!w.finished_at && now - new Date(w.finished_at).getTime() < 14 * 24 * 60 * 60 * 1000;
+  const canProgress = isWalker && w.kind === "passeio" && w.status === "aceito" && now >= new Date(w.scheduled_at).getTime() - 15 * 60 * 1000;
   const year = new Date().getFullYear();
 
   return (
@@ -138,6 +161,44 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         )}
       </dl>
 
+      {(w.start_photo_path || w.summary) && (
+        <section className="mt-6">
+          <h2 className="mb-3 font-display text-xl font-semibold">Registro do passeio</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { path: w.start_photo_path, label: "Saída", at: w.started_at },
+              { path: w.end_photo_path, label: "Volta", at: w.finished_at },
+            ].map((ph) =>
+              ph.path && photoUrl.get(ph.path) ? (
+                <figure key={ph.label} className="overflow-hidden rounded-2xl bg-card">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={photoUrl.get(ph.path) ?? undefined} alt={`Foto da ${ph.label.toLowerCase()} de ${pet?.name ?? "pet"}`} className="aspect-square w-full object-cover" />
+                  <figcaption className="px-3 py-2 text-sm">
+                    <b>{ph.label}</b> {ph.at && <span className="text-mute">às {fmtTime(ph.at)}</span>}
+                  </figcaption>
+                </figure>
+              ) : (
+                <div key={ph.label} className="grid aspect-square place-items-center rounded-2xl bg-card p-3 text-center text-sm text-mute">
+                  {ph.label === "Volta" && w.status === "aceito" ? "Passeio em andamento…" : `Sem foto da ${ph.label.toLowerCase()}`}
+                </div>
+              ),
+            )}
+          </div>
+          {w.summary && (
+            <div className="mt-3 rounded-2xl bg-park-soft p-4">
+              <span className="block text-sm font-bold text-park">Resumo do passeador</span>
+              <p className="whitespace-pre-line">{w.summary}</p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {canProgress && (
+        <div className="mt-6">
+          <WalkProgress id={w.id} walkerId={w.walker_id} started={!!w.start_photo_path} petName={pet?.name ?? "o pet"} />
+        </div>
+      )}
+
       {phone && (
         <a
           href={whatsappLink(phone)}
@@ -156,19 +217,36 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <WalkActions
           id={w.id}
           canRespond={isWalker && shown === "pendente"}
-          canCancel={shown === "pendente" ? !isWalker : shown === "aceito" && !started}
+          canCancel={shown === "pendente" ? !isWalker : shown === "aceito" && !started && !w.start_photo_path}
           cancelNeedsReason={w.status === "aceito"}
-          canComplete={isWalker && w.status === "aceito" && started}
+          canComplete={isWalker && w.kind === "apresentacao" && w.status === "aceito" && started}
         />
       </div>
+
+      {review && (
+        <section className="mt-6 rounded-3xl bg-card p-5">
+          <h2 className="font-display text-lg font-semibold">{isWalker ? "Avaliação do tutor" : "Sua avaliação"}</h2>
+          <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+            {REVIEW_CRITERIA.map((c) => (
+              <li key={c.key} className="flex justify-between gap-2">
+                <span className="text-mute">{c.label}</span>
+                <span className="font-bold text-brand">{"★".repeat(review[c.key])}<span className="text-line">{"★".repeat(5 - review[c.key])}</span></span>
+              </li>
+            ))}
+          </ul>
+          {review.comment && <p className="mt-3">“{review.comment}”</p>}
+        </section>
+      )}
+      {canReview && (
+        <div className="mt-6">
+          <ReviewForm id={w.id} walkerFirstName={firstName(otherName)} />
+        </div>
+      )}
 
       {!isWalker && w.status === "concluido" && (
         <Link href={`/passeador/${w.walker_id}#pedir`} className="mt-6 flex min-h-12 items-center justify-center rounded-2xl bg-brand px-5 font-bold text-white">
           Agendar {w.kind === "apresentacao" ? "o primeiro passeio" : "outro passeio"} com {firstName(otherName)}
         </Link>
-      )}
-      {isWalker && w.status === "aceito" && started && (
-        <p className="mt-3 text-center text-sm text-mute">Na próxima etapa, a conclusão vai pedir as fotos de início e fim do passeio.</p>
       )}
     </AppShell>
   );

@@ -7,7 +7,7 @@ import { WeekView } from "@/components/week-view";
 import { firstName, requireSession } from "@/lib/auth";
 import { todaySP } from "@/lib/dates";
 import { brl, cellOf } from "@/lib/labels";
-import { requestNow } from "@/lib/walks";
+import { REVIEW_CRITERIA, requestNow } from "@/lib/walks";
 import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Passeador" };
@@ -24,7 +24,16 @@ type WalkerRow = {
   rating_count: number;
   profiles: { full_name: string; neighborhood: string | null; city: string | null; avatar_url: string | null } | null;
 };
-type Review = { id: string; punctuality: number; care: number; communication: number; route_score: number; comment: string | null; created_at: string };
+type Review = {
+  id: string;
+  punctuality: number;
+  care: number;
+  communication: number;
+  route_score: number;
+  comment: string | null;
+  created_at: string;
+  tutor: { full_name: string } | null;
+};
 type Cell = { day: number; slot: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -47,7 +56,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       : Promise.resolve({ data: null }),
     supabase
       .from("reviews")
-      .select("id, punctuality, care, communication, route_score, comment, created_at")
+      .select("id, punctuality, care, communication, route_score, comment, created_at, tutor:profiles!reviews_tutor_id_fkey(full_name)")
       .eq("walker_id", id)
       .order("created_at", { ascending: false })
       .limit(10)
@@ -156,17 +165,33 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <section className="mt-8">
         <h2 className="font-display text-xl font-semibold">Avaliações</h2>
         {reviews && reviews.length > 0 ? (
-          <ul className="mt-3 grid gap-3">
+          <>
+            <ul className="mt-3 grid gap-x-6 gap-y-1 rounded-2xl bg-card p-4 text-sm sm:grid-cols-2">
+              {REVIEW_CRITERIA.map((c) => {
+                const avg = reviews.reduce((sum, r) => sum + r[c.key], 0) / reviews.length;
+                return (
+                  <li key={c.key} className="flex justify-between gap-2">
+                    <span className="text-mute">{c.label}</span>
+                    <b>★ {avg.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b>
+                  </li>
+                );
+              })}
+            </ul>
+            <ul className="mt-3 grid gap-3">
             {reviews.map((r) => (
               <li key={r.id} className="rounded-2xl bg-card p-4">
                 <p className="text-sm font-bold">
                   ★ {((r.punctuality + r.care + r.communication + r.route_score) / 4).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}
-                  <span className="ml-2 font-normal text-mute">{new Date(r.created_at).toLocaleDateString("pt-BR")}</span>
+                  <span className="ml-2 font-normal text-mute">
+                    {r.tutor?.full_name ? `${firstName(r.tutor.full_name)} · ` : ""}
+                    {new Date(r.created_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+                  </span>
                 </p>
                 {r.comment && <p className="mt-1">{r.comment}</p>}
               </li>
             ))}
-          </ul>
+            </ul>
+          </>
         ) : (
           <p className="mt-3 rounded-2xl bg-card p-4 text-sm text-mute">
             Ainda sem avaliações. Todo primeiro passeio começa com um passeio de apresentação, para vocês se conhecerem.

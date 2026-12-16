@@ -80,6 +80,26 @@ export default async function Page() {
       .returns<{ id: string; scheduled_at: string; kind: string; pets: { name: string } | null }[]>(),
   ]);
   const pendingN = pendingCount ?? 0;
+
+  // Tutor: último passeio concluído nos últimos 14 dias ainda sem avaliação.
+  let toReview: { id: string; walker: string } | null = null;
+  if (profile.role === "tutor") {
+    const { data: done } = await supabase
+      .from("walks")
+      .select("id, walker:walker_profiles(profiles(full_name))")
+      .eq("tutor_id", profile.id)
+      .eq("status", "concluido")
+      .gt("finished_at", new Date(now - 14 * 24 * 60 * 60 * 1000).toISOString())
+      .order("finished_at", { ascending: false })
+      .limit(10)
+      .returns<{ id: string; walker: { profiles: { full_name: string } | null } | null }[]>();
+    if (done?.length) {
+      const { data: reviewed } = await supabase.from("reviews").select("walk_id").in("walk_id", done.map((d) => d.id)).returns<{ walk_id: string }[]>();
+      const seen = new Set((reviewed ?? []).map((r) => r.walk_id));
+      const first = done.find((d) => !seen.has(d.id));
+      if (first) toReview = { id: first.id, walker: first.walker?.profiles?.full_name ?? "o passeador" };
+    }
+  }
   const nextWalk = next?.[0];
 
   return (
@@ -96,8 +116,17 @@ export default async function Page() {
         {profile.role === "walker" ? "Prepare seu perfil para receber pedidos." : "Vamos preparar tudo para o primeiro passeio."}
       </p>
 
-      {(pendingN > 0 || nextWalk) && (
+      {(pendingN > 0 || nextWalk || toReview) && (
         <div className="mt-6 grid gap-3">
+          {toReview && (
+            <Link href={`/passeios/${toReview.id}`} className="flex items-center justify-between gap-4 rounded-3xl bg-brand-soft p-5">
+              <span>
+                <b className="block text-lg text-brand-ink">Como foi o passeio com {firstName(toReview.walker)}?</b>
+                <span className="text-sm text-mute">Veja as fotos e o resumo, e deixe sua avaliação.</span>
+              </span>
+              <span className="text-2xl text-brand" aria-hidden="true">★</span>
+            </Link>
+          )}
           {pendingN > 0 && (
             <Link href="/passeios" className="flex items-center justify-between gap-4 rounded-3xl bg-brand p-5 text-white">
               <span>
