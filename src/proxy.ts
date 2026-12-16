@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PRIVATE = ["/inicio", "/perfil", "/pets", "/verificacao", "/admin", "/agenda", "/buscar", "/passeador"];
+const PRIVATE = ["/inicio", "/perfil", "/pets", "/verificacao", "/admin", "/agenda", "/buscar", "/passeador", "/passeios"];
 const AUTH_PAGES = ["/entrar", "/cadastro"];
 
 /** Renova a sessão do Supabase a cada requisição e protege as páginas internas. */

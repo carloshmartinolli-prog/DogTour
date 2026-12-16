@@ -6,12 +6,14 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
   tutor: [
     { href: "/inicio", label: "Início" },
     { href: "/buscar", label: "Buscar" },
+    { href: "/passeios", label: "Passeios" },
     { href: "/agenda", label: "Agenda" },
     { href: "/pets", label: "Pets" },
     { href: "/perfil", label: "Perfil" },
   ],
   walker: [
     { href: "/inicio", label: "Início" },
+    { href: "/passeios", label: "Passeios" },
     { href: "/agenda", label: "Agenda" },
     { href: "/verificacao", label: "Verificação" },
     { href: "/perfil", label: "Perfil" },
