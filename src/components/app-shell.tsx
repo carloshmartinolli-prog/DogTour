@@ -28,7 +28,7 @@ const NAV: Record<Role, { href: string; label: string }[]> = {
 export function AppShell({ role, active, children }: { role: Role; active: string; children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-white">
-      <header className="sticky top-0 z-10 border-b border-line bg-white/95 backdrop-blur">
+      <header className="sticky top-[env(safe-area-inset-top)] z-10 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <Link href="/inicio" aria-label="DogTour, início">
             <Logo className="text-xl" />

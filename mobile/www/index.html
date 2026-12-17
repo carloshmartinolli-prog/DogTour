@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DogTour</title>
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #ff6b2c; color: #1d1a24;
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); box-sizing: border-box; }
+  .card { background: #fff; border-radius: 24px; padding: 28px 24px; max-width: 360px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,.15); }
+  h1 { margin: 8px 0 4px; font-size: 22px; }
+  p { margin: 0 0 20px; color: #6b6575; }
+  button { width: 100%; min-height: 48px; border: 0; border-radius: 16px; background: #ff6b2c; color: #fff; font: inherit; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div style="font-size:40px" aria-hidden="true">🐾</div>
+    <h1>Sem conexão</h1>
+    <p>O DogTour precisa de internet. Confira o Wi-Fi ou os dados móveis e tente de novo.</p>
+    <button onclick="location.href='https://dog-tour.vercel.app/inicio'">Tentar de novo</button>
+  </div>
+</body>
+</html>

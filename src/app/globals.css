@@ -61,3 +61,17 @@ body {
 .legal li + li {
   margin-top: 0.35rem;
 }
+
+/* Margens seguras (entalhe e barra de gestos) no app e em celulares com viewport-fit=cover. */
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: env(safe-area-inset-top);
+  background: #fff;
+}

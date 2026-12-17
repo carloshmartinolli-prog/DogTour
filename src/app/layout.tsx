@@ -16,6 +16,7 @@ export const viewport: Viewport = {
   themeColor: "#ff6b2c",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // app: conteúdo vai até as bordas; as margens seguras ficam no CSS
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
