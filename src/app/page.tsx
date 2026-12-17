@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal-page";
 import { Logo, Paw } from "@/components/logo";
 
 const POINTS = [
@@ -70,7 +71,10 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <footer className="border-t border-line px-4 py-8 text-center text-sm text-mute">DogTour · passeios de cães com confiança</footer>
+      <footer className="border-t border-line px-4 py-8 text-center text-sm text-mute">
+        <p>DogTour · passeios de cães com confiança</p>
+        <LegalLinks className="mt-3" />
+      </footer>
     </main>
   );
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app-shell";
+import { LegalLinks } from "@/components/legal-page";
 import { requireSession } from "@/lib/auth";
+import { DeleteAccount } from "./delete-account";
 import { ProfileForm, type WalkerFields } from "./profile-form";
 
 export const metadata: Metadata = { title: "Perfil" };
@@ -26,6 +28,8 @@ export default async function Page() {
         base={{ full_name: profile.full_name, neighborhood: profile.neighborhood ?? "", city: profile.city ?? "", phone: priv?.phone ?? "" }}
         walker={walker}
       />
+      <DeleteAccount />
+      <LegalLinks className="mt-6" />
     </AppShell>
   );
 }

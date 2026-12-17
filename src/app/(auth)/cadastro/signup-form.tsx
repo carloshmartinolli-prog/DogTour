@@ -61,7 +61,11 @@ export function SignUpForm({ initialRole }: { initialRole: "tutor" | "walker" })
       </div>
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" name="terms" required className="mt-0.5 size-5 accent-brand" />
-        <span>Li e aceito os termos de uso e a política de privacidade do DogTour.</span>
+        <span>
+          Li e aceito os{" "}
+          <a href="/termos" target="_blank" className="font-semibold text-brand-ink underline">termos de uso</a> e a{" "}
+          <a href="/privacidade" target="_blank" className="font-semibold text-brand-ink underline">política de privacidade</a> do DogTour.
+        </span>
       </label>
       <FormMessage state={state} />
       <SubmitButton busy={pending} busyLabel="Criando conta…">Criar conta</SubmitButton>

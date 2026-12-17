@@ -41,3 +41,23 @@ body {
   font-weight: 600;
   margin-bottom: 0.375rem;
 }
+
+/* Texto corrido das páginas legais. */
+.legal h2 {
+  margin-top: 2rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.legal p,
+.legal ul {
+  margin-top: 0.75rem;
+  line-height: 1.65;
+}
+.legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.legal li + li {
+  margin-top: 0.35rem;
+}
