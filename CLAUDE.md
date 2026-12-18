@@ -20,4 +20,6 @@ Marketplace de passeio de cães (tutores × passeadores). Contexto de produto e 
 - Exclusão de conta: prepare_account_deletion (marca e lista arquivos) → app apaga arquivos pelo Storage → delete_my_account. Tabela nova com dado do usuário precisa de `on delete cascade` (ou `set null`) para não travar a exclusão.
 - Páginas legais (/termos, /privacidade, /excluir-conta) leem empresa, CNPJ e e-mail de `src/lib/legal.ts`: preencher antes de enviar às lojas.
 - Ao criar migration, gere de novo `supabase/setup-completo.sql` (comando no topo do arquivo, mantendo o cabeçalho).
+- App das lojas: `mobile/` é um projeto Capacitor à parte (Node 24) que abre o site (`server.url` em capacitor.config.ts). Mudança no site chega no app na hora; mudança em `mobile/` exige nova versão nas lojas. O APK de teste sai do GitHub Actions (workflow "App Android (teste)").
+- Margens seguras do celular: `viewportFit: cover` + `env(safe-area-inset-*)` em globals.css; cabeçalho fixo usa `top-[env(safe-area-inset-top)]`.
 - Agenda é uma grade semanal fixa (7 dias × 5 faixas, célula = dia*5+faixa); exceções por data ficam para depois do piloto.

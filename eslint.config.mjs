@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Casca nativa (Capacitor): projeto à parte.
+    "mobile/**",
   ]),
 ]);
 
