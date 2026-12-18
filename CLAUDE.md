@@ -17,4 +17,7 @@ Marketplace de passeio de cães (tutores × passeadores). Contexto de produto e 
 - Fotos do passeio: `passeios/<passeador>/<passeio>/inicio|fim-<ts>.jpg`, comprimidas no celular (src/lib/photo.ts) antes do envio.
 - Sem notificações ainda: passeador só vê pedido novo ao abrir o app.
 - Confirmação de e-mail está DESLIGADA no Supabase (limite de 2 e-mails/hora do servidor padrão). Religar junto com SMTP próprio antes do piloto.
+- Exclusão de conta: prepare_account_deletion (marca e lista arquivos) → app apaga arquivos pelo Storage → delete_my_account. Tabela nova com dado do usuário precisa de `on delete cascade` (ou `set null`) para não travar a exclusão.
+- Páginas legais (/termos, /privacidade, /excluir-conta) leem empresa, CNPJ e e-mail de `src/lib/legal.ts`: preencher antes de enviar às lojas.
+- Ao criar migration, gere de novo `supabase/setup-completo.sql` (comando no topo do arquivo, mantendo o cabeçalho).
 - Agenda é uma grade semanal fixa (7 dias × 5 faixas, célula = dia*5+faixa); exceções por data ficam para depois do piloto.
