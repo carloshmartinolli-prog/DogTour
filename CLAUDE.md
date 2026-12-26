@@ -15,7 +15,7 @@ Marketplace de passeio de cães (tutores × passeadores). Contexto de produto e 
 ## Pendências conhecidas
 - Passeios só mudam por funções do banco (request_walk, respond_walk, cancel_walk, start_walk, finish_walk, complete_walk); o app não tem INSERT/UPDATE em walks. Passeio normal termina com foto de fim e resumo (finish_walk); complete_walk vale só para a apresentação.
 - Fotos do passeio: `passeios/<passeador>/<passeio>/inicio|fim-<ts>.jpg`, comprimidas no celular (src/lib/photo.ts) antes do envio.
-- Sem notificações ainda: passeador só vê pedido novo ao abrir o app.
+- Notificações push: gatilhos em walks/walker_profiles → notify_user → pg_net → Edge Function `push` (FCM no Android, APNs no iPhone). Aviso nunca pode impedir uma gravação (notify_user engole erros). Configuração em docs/notificacoes.md. O site só pede push quando o user agent do app traz "DogTourPush".
 - Confirmação de e-mail está DESLIGADA no Supabase (limite de 2 e-mails/hora do servidor padrão). Religar junto com SMTP próprio antes do piloto.
 - Exclusão de conta: prepare_account_deletion (marca e lista arquivos) → app apaga arquivos pelo Storage → delete_my_account. Tabela nova com dado do usuário precisa de `on delete cascade` (ou `set null`) para não travar a exclusão.
 - Páginas legais (/termos, /privacidade, /excluir-conta) leem empresa, CNPJ e e-mail de `src/lib/legal.ts`: preencher antes de enviar às lojas.

@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Casca nativa (Capacitor): projeto à parte.
     "mobile/**",
+    // Edge Functions rodam em Deno, não no Next.
+    "supabase/functions/**",
   ]),
 ]);
 

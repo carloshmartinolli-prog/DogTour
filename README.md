@@ -37,6 +37,7 @@ No painel do projeto, abra **SQL Editor** → **New query** e rode, **um de cada
 4. `20261216000000_pedidos.sql`: pedidos de passeio, aceite, cancelamento e contato
 5. `20261217000000_fotos_avaliacoes.sql`: fotos de início e fim, resumo e avaliações
 6. `20261218000000_excluir_conta.sql`: exclusão de conta pelo próprio usuário
+7. `20261226000000_notificacoes.sql`: notificações push (configuração em [docs/notificacoes.md](docs/notificacoes.md))
 
 Projeto novo e vazio? Em vez dos arquivos um a um, rode uma vez o [`supabase/setup-completo.sql`](supabase/setup-completo.sql), que junta todos em ordem.
 

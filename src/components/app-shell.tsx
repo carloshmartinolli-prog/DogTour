@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { PushSetup } from "@/components/push-setup";
 import type { Role } from "@/lib/auth";
 
 const NAV: Record<Role, { href: string; label: string }[]> = {
@@ -50,7 +51,10 @@ export function AppShell({ role, active, children }: { role: Role; active: strin
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 pb-16 pt-6">{children}</main>
+      <main className="mx-auto max-w-3xl px-4 pb-16 pt-6">
+        <PushSetup />
+        {children}
+      </main>
     </div>
   );
 }

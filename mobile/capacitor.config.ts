@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import type { CapacitorConfig } from "@capacitor/cli";
 
 /**
@@ -9,11 +10,19 @@ import type { CapacitorConfig } from "@capacitor/cli";
  */
 const SITE = "https://dog-tour.vercel.app";
 
+/**
+ * O site só liga as notificações quando o app avisa no user agent que sabe
+ * recebê-las ("DogTourPush"). No Android isso depende do arquivo do Firebase:
+ * sem ele, pedir o push derrubaria o app.
+ */
+const ANDROID_PUSH = existsSync(new URL("./android/app/google-services.json", import.meta.url));
+const UA = "DogTourApp/1";
+
 const config: CapacitorConfig = {
   appId: "br.com.dogtour.app",
   appName: "DogTour",
   webDir: "www",
-  appendUserAgent: "DogTourApp",
+  appendUserAgent: UA,
   backgroundColor: "#ffffff",
   server: {
     url: `${SITE}/inicio`,
@@ -22,8 +31,10 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
+    appendUserAgent: ANDROID_PUSH ? `${UA} DogTourPush` : UA,
   },
   ios: {
+    appendUserAgent: `${UA} DogTourPush`,
     contentInset: "never",
     limitsNavigationsToAppBoundDomains: false,
   },
